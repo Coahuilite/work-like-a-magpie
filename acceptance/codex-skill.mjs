@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// Inspect local Codex skill inventory; optionally submit one read-only skill turn.
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { parseArgs } from 'node:util';
+
+const defaultPlugin = 'work-like-a-magpie@magpie-local';
+const output = value => console.log(JSON.stringify(value));
+
+function resolveExisting(file) {
+  // Discovery normally returns existing paths. Resolve missing tails the same
+  // way Python Path.resolve(strict=False) did, for inventory paths not on disk.
+  try { return fs.realpathSync(file); }
+  catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+    const absolute = path.resolve(file);
+    const parent = path.dirname(absolute);
+    return parent === absolute ? absolute : path.join(resolveExisting(parent), path.basename(absolute));
+  }
+}
+function waitForExit(closed, ms) {
+  let timer;
+  return Promise.race([closed.then(() => true), new Promise(resolve => {
+    timer = setTimeout(() => resolve(false), ms);
+  })]).finally(() => clearTimeout(timer));
+}
+
+async function inspect(cwd, options) {
+  const root = options['installed-skills'] ? fs.realpathSync(options['installed-skills']) : null;
+  const plugin = options.plugin ?? defaultPlugin;
+  const supplied = options['codex-bin'];
+  const bin = supplied && (supplied.includes('/') || supplied.includes('\\') || /\.mjs$/i.test(supplied) || fs.existsSync(supplied))
+    ? path.resolve(supplied) : supplied ?? 'codex';
+  // A Node script is an executable mock on every OS, including Windows, where
+  // spawn cannot execute an .mjs file directly.
+  const mock = /\.mjs$/i.test(bin);
+  const proc = spawn(mock ? process.execPath : bin,
+    [...(mock ? [bin] : []), '--no-daemon', 'app-server', '--stdio'],
+    { cwd, stdio: ['pipe', 'pipe', 'inherit'] });
+  let spawnError, inputError;
+  proc.on('error', error => { spawnError = error; });
+  proc.stdin.on('error', error => { inputError = error; });
+  const closed = new Promise(resolve => proc.once('close', resolve));
+  const lines = createInterface({ input: proc.stdout, crlfDelay: Infinity });
+  const iterator = lines[Symbol.asyncIterator]();
+  async function send(message) {
+    if (spawnError || inputError) throw spawnError ?? inputError;
+    await new Promise((resolve, reject) => {
+      proc.stdin.write(JSON.stringify(message) + '\n', error => error ? reject(error) : resolve());
+    });
+  }
+  async function nextEvent() {
+    for (;;) {
+      const line = await iterator.next();
+      if (line.done) throw spawnError ?? new Error('Codex closed its output before completing the request');
+      const message = JSON.parse(line.value);
+      if (Object.hasOwn(message, 'method') && Object.hasOwn(message, 'id')) {
+        await send({ id: message.id, error: { code: -32601, message: 'Read-only replay client' } });
+      } else return message;
+    }
+  }
+  async function call(id, method, params, pending = null) {
+    await send({ id, method, params });
+    for (;;) {
+      const message = await nextEvent();
+      if (message.id === id) {
+        if (Object.hasOwn(message, 'error')) throw new Error(method + ': ' + JSON.stringify(message.error));
+        return message.result;
+      }
+      // Turn notifications can race the turn/start response.
+      if (pending) pending.push(message);
+    }
+  }
+  try {
+    const hello = await call(1, 'initialize', {
+      clientInfo: { name: 'magpie_local_replay', version: '1' },
+    });
+    await send({ method: 'initialized' });
+    if (root) await call(2, 'skills/extraRoots/set', { extraRoots: [root] });
+    const list = await call(3, 'skills/list', { cwds: [cwd], forceReload: true });
+    if (list.data.length !== 1) throw new Error('skills/list: expected one cwd batch');
+    const [batch] = list.data;
+    const skills = batch.skills.filter(skill => root
+      ? path.dirname(path.dirname(resolveExisting(skill.path))) === root
+      : skill.pluginId === plugin);
+    output({
+      client: hello.userAgent,
+      source: root ? 'process-extra-root' : 'installed-plugin',
+      skills: skills.map(skill => Object.fromEntries(
+        ['name', 'enabled', 'pluginId', 'path'].map(key => [key, skill[key] ?? null]))),
+      errors: batch.errors.filter(error => JSON.stringify(error).includes('work-like-a-magpie')),
+    });
+    if (!options.skill) return;
+    process.stdin.setEncoding('utf8');
+    let task = '';
+    for await (const chunk of process.stdin) task += chunk;
+    task = task.trim();
+    const matching = skills.filter(skill => skill.enabled && path.basename(path.dirname(skill.path)) === options.skill);
+    if (!task || matching.length !== 1) {
+      throw new Error('Provide a task and select exactly one enabled, discovered skill.');
+    }
+    const [chosen] = matching;
+    const thread = await call(4, 'thread/start', {
+      cwd, ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never',
+      developerInstructions: '使用来件所附材料完成本次只读回放。不执行命令、不调用外部工具、不委派。',
+    });
+    const selection = { type: 'skill', name: chosen.name, path: chosen.path };
+    const pending = [];
+    const { turn } = await call(5, 'turn/start', {
+      threadId: thread.thread.id,
+      input: [{ type: 'text', text: '$' + chosen.name + '\n' + task }, selection],
+    }, pending);
+    output({ turn: turn.id, selection });
+    for (;;) {
+      const msg = pending.length ? pending.shift() : await nextEvent();
+      const params = msg.params ?? {};
+      if (msg.method === 'item/completed' && params.turnId === turn.id && params.item.type === 'agentMessage') {
+        console.log(params.item.text);
+      }
+      if (msg.method === 'turn/completed' && params.turn.id === turn.id) {
+        const status = params.turn.status;
+        console.log('turn/completed:', status);
+        if (status !== 'completed') throw new Error(JSON.stringify(params.turn.error ?? status));
+        break;
+      }
+    }
+  } finally {
+    proc.stdin.end();
+    if (!await waitForExit(closed, 10_000)) {
+      proc.kill();
+      if (!await waitForExit(closed, 2_000)) {
+        proc.kill('SIGKILL');
+        await closed;
+      }
+    }
+    lines.close();
+  }
+}
+
+try {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    plugin: { type: 'string' },
+    'installed-skills': { type: 'string' },
+    skill: { type: 'string' },
+    'codex-bin': { type: 'string' },
+  } });
+  if (positionals.length !== 1) {
+    throw new Error('用法: node acceptance/codex-skill.mjs <cwd> [--plugin <id>] [--installed-skills <dir>] [--skill <name>] [--codex-bin <path>]');
+  }
+  await inspect(fs.realpathSync(positionals[0]), values);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

@@ -1,3 +1,12 @@
-# H1 按原字节导出附件；两份候选补丁须能直接应用到 ZIP 里的修前源码。
+# Normalize text line endings to LF across Windows and WSL.
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.mjs text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+# Keep H1 attachment sources and candidate patches byte-exact (last match wins).
 /acceptance/history/H1/* -text
 /acceptance/history/omp-candidate.patch -text
