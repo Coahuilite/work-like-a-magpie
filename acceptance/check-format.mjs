@@ -1,11 +1,28 @@
 #!/usr/bin/env node
-// Offline author-side preflight for the five-skill bundles.
+// Offline author-side preflight for the six-skill EN/ZH bundles.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+const EXPECTED_SKILL_COUNT = 6;
+const CANONICAL_SKILLS = [
+  'build-regression-gate',
+  'curate-project-memory',
+  'gate-spec-merge',
+  'scope-change',
+  'trace-subsystem',
+  'verify-change',
+];
+const EN_LEGEND = 'Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.';
+const ZH_LEGEND = '规范用语：必须／不得＝硬要求；宜／不宜＝无正当理由须遵守的推荐；可＝仅表许可；步骤内祈使句＝进入该分支后即须执行的动作。';
+const NORMATIVE_SECTION = /^(?:authority\b|.*redline|steps\b|先看权限|权限与停手|执行步骤)/i;
+const BANNED_HEDGES = [
+  /按需阅读|按需参考|按需使用|尽量|优先(?!级|顺序)|酌情|视情况|可记入|可在当次修复提交中记入/g,
+  /\b(?:as needed|try to|preferably|if possible)\b/gi,
+];
+
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const own = (v, k) => Object.hasOwn(v, k);
@@ -17,9 +34,9 @@ const builtin = {
     name: { type: 'string', minLength: 1, maxLength: 64,
       pattern: '^(?!.*(?:--|\\.\\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$' },
     version: string, description: string, homepage: string, repository: string, license: string,
-    // The local contract also permits a string author.
-    author: { anyOf: [string, { type: 'object', additionalProperties: false,
-      properties: { name: string, email: string, url: string } }] },
+    // Aligned with official AP 1.0.0 plugin.schema.json (object only).
+    author: { type: 'object', additionalProperties: false,
+      properties: { name: string, email: string, url: string } },
     keywords: { type: 'array', items: string },
     extensions: { type: 'object', additionalProperties: { type: 'object' } },
   },
@@ -39,6 +56,7 @@ function exactChild(dir, name) {
   if (!fs.readdirSync(dir).includes(name)) throw new Error('找不到大小写完全一致的 ' + name);
   return path.join(dir, name);
 }
+const toPosix = p => p.split(path.sep).join('/');
 
 // All assertion keywords in the official AP 1.0.0 schema are supported.
 // Reject unknown keywords rather than silently skipping supplied constraints.
@@ -259,6 +277,21 @@ function withoutFences(text) {
     return line;
   }).join('\n');
 }
+function fencedLines(text) {
+  let fence;
+  const result = [];
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    const content = line.replace(/^\s*(?:>\s*)*/, '');
+    if (fence) {
+      if (new RegExp('^' + fence[0] + '{' + fence.length + ',}\\s*$').test(content)) fence = undefined;
+      else result.push({ line: index + 1, text: line });
+      continue;
+    }
+    const start = /^(\x60{3,}|~{3,})(.*)$/.exec(content);
+    if (start && !(start[1][0] === '\x60' && start[2].includes('\x60'))) fence = start[1];
+  }
+  return result;
+}
 function escapedAt(text, i) {
   let count = 0;
   while (i > 0 && text[--i] === '\\') count++;
@@ -424,6 +457,42 @@ function resolveLink(root, from, href) {
   return { target, fragment, sameDocument: !relative };
 }
 
+function checkNormativeHygiene(file, body, bodyStart, report) {
+  const topLines = body.split(/\r?\n/).slice(0, 15).map(l => l.trim());
+  if (!topLines.includes(EN_LEGEND) && !topLines.includes(ZH_LEGEND)) {
+    report(file, '缺少标准规范用语图例（Normative terms / 规范用语）');
+  }
+  // Scope hedge-word bans strictly to Redlines and Steps sections (fenced/inline code excluded).
+  const strippedLines = codeSpans(withoutFences(body)).split('\n');
+  let inNormativeSection = false;
+  for (let i = 0; i < strippedLines.length; i++) {
+    const line = strippedLines[i];
+    const h2 = /^ {0,3}##[ \t]+(.+?)\s*$/.exec(line);
+    if (h2) {
+      inNormativeSection = NORMATIVE_SECTION.test(h2[1]);
+      continue;
+    }
+    if (!inNormativeSection) continue;
+    for (const pattern of BANNED_HEDGES) {
+      pattern.lastIndex = 0;
+      for (const match of line.matchAll(pattern)) {
+        report(file + ':' + (bodyStart + i), '红线或步骤内禁止含糊软化词: ' + match[0]);
+      }
+    }
+  }
+  // Role-aware receipt guard: inside fenced receipt templates, blind observer role MUST NOT
+  // share a verdict line with target outcomes or merge verdicts.
+  for (const { line, text } of fencedLines(body)) {
+    const enConflict = /(?:Independent Blind Observation|Ephemeral Blind Observer)/i.test(text) &&
+      /\b(?:Pass|Fix Impl|READY|MERGED)\b/.test(text);
+    const zhConflict = /(?:独立盲观察|一次性盲观察)/.test(text) &&
+      /(?:通过|修实现|\bREADY\b|\bMERGED\b)/.test(text);
+    if (enConflict || zhConflict) {
+      report(file + ':' + (bodyStart + line - 1), '角色分离冲突: 盲观察回执不得与目标裁决或合入结论并列');
+    }
+  }
+}
+
 function checkSkill(dir, report) {
   let entry;
   const real = fs.realpathSync(dir);
@@ -431,7 +500,7 @@ function checkSkill(dir, report) {
     entry = exactChild(dir, 'SKILL.md');
     confined(real, entry);
     if (!fs.statSync(entry).isFile()) throw new Error('入口必须是普通文件');
-  } catch (error) { report(path.join(dir, 'SKILL.md'), error.message); return; }
+  } catch (error) { report(path.join(dir, 'SKILL.md'), error.message); return { slug: path.basename(dir), refRelPaths: [] }; }
   const references = [], referenced = new Set(), docs = new Map(), slugs = new Map();
   try {
     if (fs.readdirSync(dir).includes('references')) {
@@ -473,6 +542,7 @@ function checkSkill(dir, report) {
       }
       if (!body.trim()) report(file, '操作正文不能为空');
       if (body.replace(/\n$/, '').split('\n').length > 500) report(file, '正文超过 500 行');
+      checkNormativeHygiene(file, body, bodyStart, report);
       docs.set(file, { body, bodyStart });
     } catch (error) { report(file, error.message); }
   }
@@ -498,19 +568,24 @@ function checkSkill(dir, report) {
   for (const file of references) {
     if (!referenced.has(file)) report(file, '孤儿参考文件: 未被所属 SKILL.md 直接引用');
   }
+  return {
+    slug: path.basename(dir),
+    refRelPaths: references.map(f => toPosix(path.relative(dir, f))).sort(),
+  };
 }
 
 function checkPackage(input, schema) {
   const errors = [];
   const report = (file, detail) => errors.push(input + ': ' + file + ': ' + detail);
-  let root;
+  let root, manifest = null;
+  const skillMap = new Map();
   try { root = fs.realpathSync(input); }
-  catch (error) { report(input, error.message); return errors; }
+  catch (error) { report(input, error.message); return { input, root: null, manifest, skillMap, errors }; }
   walk(root, root, report, () => {});
   try {
     const manifestFile = confined(root, exactChild(root, 'plugin.json'));
     if (!fs.statSync(manifestFile).isFile()) throw new Error('plugin.json 须为普通文件');
-    const manifest = readJson(manifestFile);
+    manifest = readJson(manifestFile);
     validate(manifest, builtin, input + ': plugin.json', errors);
     if (schema) validate(manifest, schema, input + ': plugin.json (外部 Schema)', errors);
   } catch (error) { report('plugin.json', error.message); }
@@ -528,29 +603,122 @@ function checkPackage(input, schema) {
         if (fs.statSync(dir).isDirectory()) directories.push(dir);
       } catch (error) { report(dir, error.message); }
     }
-    if (directories.length !== 5) report('skills/', '须正好包含 5 个技能目录，实际 ' + directories.length);
-    for (const dir of directories) checkSkill(dir, report);
+    if (directories.length !== EXPECTED_SKILL_COUNT) {
+      report('skills/', '须正好包含 ' + EXPECTED_SKILL_COUNT + ' 个技能目录，实际 ' + directories.length);
+    }
+    for (const dir of directories) {
+      const info = checkSkill(dir, report);
+      skillMap.set(info.slug, info.refRelPaths);
+    }
   } catch (error) { report('skills/', error.message); }
   if (!errors.length) {
     console.log(input + ': plugin.json OK');
-    console.log(input + ': 5 skills OK');
+    console.log(input + ': ' + EXPECTED_SKILL_COUNT + ' skills OK');
+  }
+  return { input, root, manifest, skillMap, errors };
+}
+
+function checkRepoParity(repoRoot, enResult, zhResult) {
+  const errors = [];
+  const fail = detail => errors.push(repoRoot + ': repo-parity: ' + detail);
+  const realRepo = fs.realpathSync(repoRoot);
+  if (enResult.root && !inside(realRepo, enResult.root)) fail('EN 插件包目录解析后逃出仓库根');
+  if (zhResult.root && !inside(realRepo, zhResult.root)) fail('ZH 插件包目录解析后逃出仓库根');
+  if (enResult.manifest && enResult.manifest.name !== 'work-like-a-magpie') {
+    fail('EN 包 manifest.name 须为 work-like-a-magpie，实际: ' + enResult.manifest.name);
+  }
+  if (zhResult.manifest && zhResult.manifest.name !== 'work-like-a-magpie-zh') {
+    fail('ZH 包 manifest.name 须为 work-like-a-magpie-zh，实际: ' + zhResult.manifest.name);
+  }
+  for (const [label, res] of [['EN', enResult], ['ZH', zhResult]]) {
+    const actual = [...res.skillMap.keys()].sort();
+    if (JSON.stringify(actual) !== JSON.stringify(CANONICAL_SKILLS)) {
+      fail(label + ' 包技能目录集合须为标准六项 (' + CANONICAL_SKILLS.join(', ') + ')，实际: ' + actual.join(', '));
+    }
+  }
+  if (enResult.manifest && zhResult.manifest) {
+    if (!enResult.manifest.version || enResult.manifest.version !== zhResult.manifest.version) {
+      fail('EN/ZH plugin.json version 不一致: ' + enResult.manifest.version + ' vs ' + zhResult.manifest.version);
+    }
+  }
+  for (const slug of CANONICAL_SKILLS) {
+    const enRefs = enResult.skillMap.get(slug);
+    const zhRefs = zhResult.skillMap.get(slug);
+    if (enRefs && zhRefs && JSON.stringify(enRefs) !== JSON.stringify(zhRefs)) {
+      fail('技能 ' + slug + ' EN/ZH 参考路径不对称: [' + enRefs.join(', ') + '] vs [' + zhRefs.join(', ') + ']');
+    }
+  }
+  const marketFile = path.join(repoRoot, '.agents', 'plugins', 'marketplace.json');
+  try {
+    const market = readJson(marketFile);
+    if (!object(market) || !Array.isArray(market.plugins)) {
+      fail('marketplace.json 须包含 plugins 数组');
+    } else {
+      const expected = [
+        { name: 'work-like-a-magpie', root: enResult.root },
+        { name: 'work-like-a-magpie-zh', root: zhResult.root },
+      ];
+      if (market.plugins.length !== expected.length) {
+        fail('marketplace.json plugins 条目数须为 ' + expected.length + '，实际 ' + market.plugins.length);
+      }
+      for (const item of expected) {
+        const entry = market.plugins.find(p => p?.name === item.name);
+        if (!entry) {
+          fail('marketplace.json 缺少插件条目: ' + item.name);
+          continue;
+        }
+        if (entry.source?.source !== 'local' || typeof entry.source?.path !== 'string') {
+          fail('marketplace.json 条目 ' + item.name + ' 须声明 local source.path');
+          continue;
+        }
+        const resolved = fs.realpathSync(path.resolve(repoRoot, entry.source.path));
+        if (item.root && resolved !== item.root) {
+          fail('marketplace.json 条目 ' + item.name + ' 路径指向 ' + entry.source.path + '，与实际包目录不一致');
+        }
+      }
+    }
+  } catch (error) {
+    fail('marketplace.json 校验失败: ' + error.message);
+  }
+  if (!errors.length && !enResult.errors.length && !zhResult.errors.length) {
+    console.log(repoRoot + ': dual-package parity & marketplace OK');
   }
   return errors;
 }
 
 try {
   const { values } = parseArgs({ options: {
-    package: { type: 'string', multiple: true }, schema: { type: 'string' },
+    package: { type: 'string', multiple: true },
+    schema: { type: 'string' },
+    repo: { type: 'string' },
   } });
+  if (values.package && values.repo !== undefined) {
+    throw new Error('--repo 与 --package 不得同时使用');
+  }
   let schema;
   if (values.schema !== undefined) {
     schema = readJson(values.schema);
     if (schema?.$id !== SCHEMA) throw new Error('请提供 Agent Plugins 1.0.0 官方 plugin.schema.json ($id)');
     checkSchema(schema);
   }
-  const packages = values.package ?? ['work-like-a-magpie', 'work-like-a-magpie-zh']
-    .map(name => path.join(repository, 'plugins', name)).filter(dir => fs.existsSync(dir));
-  if (!packages.length) throw new Error('找不到任何默认插件包，请提供 --package');
-  const errors = packages.flatMap(input => checkPackage(input, schema));
-  if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
+  if (values.package) {
+    const errors = values.package.flatMap(input => checkPackage(input, schema).errors);
+    if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
+  } else {
+    const repoRoot = values.repo ? path.resolve(values.repo) : repository;
+    const realRepo = fs.realpathSync(repoRoot);
+    const enDir = path.join(repoRoot, 'plugins', 'work-like-a-magpie');
+    const zhDir = path.join(repoRoot, 'plugins', 'work-like-a-magpie-zh');
+    const missing = [enDir, zhDir].filter(dir => !fs.existsSync(dir));
+    if (missing.length) {
+      throw new Error('默认双包模式缺少必需插件包: ' + missing.join(', '));
+    }
+    confined(realRepo, enDir);
+    confined(realRepo, zhDir);
+    const enResult = checkPackage(enDir, schema);
+    const zhResult = checkPackage(zhDir, schema);
+    const parityErrors = checkRepoParity(repoRoot, enResult, zhResult);
+    const errors = [...enResult.errors, ...zhResult.errors, ...parityErrors];
+    if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
+  }
 } catch (error) { console.error(error.message); process.exitCode = 1; }

@@ -7,7 +7,10 @@ import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 
 const defaultPlugin = 'work-like-a-magpie@magpie-local';
+const defaultTimeoutMs = 120_000;
 const output = value => console.log(JSON.stringify(value));
+const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const toPosix = p => p.replace(/\\/g, '/');
 
 function resolveExisting(file) {
   // Discovery normally returns existing paths. Resolve missing tails the same
@@ -20,16 +23,57 @@ function resolveExisting(file) {
     return parent === absolute ? absolute : path.join(resolveExisting(parent), path.basename(absolute));
   }
 }
+function inside(root, target) {
+  const relative = path.relative(root, target);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+function matchesError(error, { root, rawRoot, plugin }) {
+  const serialized = typeof error === 'string' ? error : JSON.stringify(error);
+  if (root) {
+    if (error && typeof error === 'object' && typeof error.path === 'string') {
+      return inside(root, resolveExisting(error.path));
+    }
+    const caseInsensitive = process.platform === 'win32' || process.platform === 'darwin';
+    const norm = caseInsensitive ? toPosix(serialized).toLowerCase() : toPosix(serialized);
+    const candidates = [toPosix(root), rawRoot ? toPosix(path.resolve(rawRoot)) : null]
+      .filter(Boolean).map(dir => caseInsensitive ? dir.toLowerCase() : dir);
+    return candidates.some(dir => {
+      const re = new RegExp('(?:^|[^A-Za-z0-9_.-])' + escapeRegex(dir) + '(?:$|/|[^A-Za-z0-9_.-])');
+      return re.test(norm);
+    });
+  }
+  if (error && typeof error === 'object' && typeof error.pluginId === 'string') {
+    return error.pluginId === plugin;
+  }
+  const pluginName = plugin.split('@')[0];
+  const exactFull = new RegExp('(?:^|[^a-z0-9_.-])' + escapeRegex(plugin) + '(?:$|[^a-z0-9_-])', 'i');
+  const exactName = new RegExp('(?:^|[^a-z0-9_.-])' + escapeRegex(pluginName) + '(?:$|[^a-z0-9_-])', 'i');
+  return exactFull.test(serialized) || exactName.test(serialized);
+}
 function waitForExit(closed, ms) {
   let timer;
   return Promise.race([closed.then(() => true), new Promise(resolve => {
     timer = setTimeout(() => resolve(false), ms);
   })]).finally(() => clearTimeout(timer));
 }
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
 
 async function inspect(cwd, options) {
-  const root = options['installed-skills'] ? fs.realpathSync(options['installed-skills']) : null;
+  const rawRoot = options['installed-skills'] ?? null;
+  const root = rawRoot ? fs.realpathSync(rawRoot) : null;
   const plugin = options.plugin ?? defaultPlugin;
+  const timeoutMs = options.timeout !== undefined ? Number(options.timeout) : defaultTimeoutMs;
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('--timeout 须为正整数毫秒值');
+  }
   const supplied = options['codex-bin'];
   const bin = supplied && (supplied.includes('/') || supplied.includes('\\') || /\.mjs$/i.test(supplied) || fs.existsSync(supplied))
     ? path.resolve(supplied) : supplied ?? 'codex';
@@ -51,9 +95,15 @@ async function inspect(cwd, options) {
       proc.stdin.write(JSON.stringify(message) + '\n', error => error ? reject(error) : resolve());
     });
   }
-  async function nextEvent() {
+  async function nextEvent(deadline) {
     for (;;) {
-      const line = await iterator.next();
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('Codex RPC/turn timed out after ' + timeoutMs + 'ms');
+      const line = await withTimeout(
+        iterator.next(),
+        remaining,
+        'Codex RPC/turn timed out after ' + timeoutMs + 'ms',
+      );
       if (line.done) throw spawnError ?? new Error('Codex closed its output before completing the request');
       const message = JSON.parse(line.value);
       if (Object.hasOwn(message, 'method') && Object.hasOwn(message, 'id')) {
@@ -62,9 +112,10 @@ async function inspect(cwd, options) {
     }
   }
   async function call(id, method, params, pending = null) {
+    const deadline = Date.now() + timeoutMs;
     await send({ id, method, params });
     for (;;) {
-      const message = await nextEvent();
+      const message = await nextEvent(deadline);
       if (message.id === id) {
         if (Object.hasOwn(message, 'error')) throw new Error(method + ': ' + JSON.stringify(message.error));
         return message.result;
@@ -90,7 +141,7 @@ async function inspect(cwd, options) {
       source: root ? 'process-extra-root' : 'installed-plugin',
       skills: skills.map(skill => Object.fromEntries(
         ['name', 'enabled', 'pluginId', 'path'].map(key => [key, skill[key] ?? null]))),
-      errors: batch.errors.filter(error => JSON.stringify(error).includes('work-like-a-magpie')),
+      errors: batch.errors.filter(error => matchesError(error, { root, rawRoot, plugin })),
     });
     if (!options.skill) return;
     process.stdin.setEncoding('utf8');
@@ -113,8 +164,9 @@ async function inspect(cwd, options) {
       input: [{ type: 'text', text: '$' + chosen.name + '\n' + task }, selection],
     }, pending);
     output({ turn: turn.id, selection });
+    const turnDeadline = Date.now() + timeoutMs;
     for (;;) {
-      const msg = pending.length ? pending.shift() : await nextEvent();
+      const msg = pending.length ? pending.shift() : await nextEvent(turnDeadline);
       const params = msg.params ?? {};
       if (msg.method === 'item/completed' && params.turnId === turn.id && params.item.type === 'agentMessage') {
         console.log(params.item.text);
@@ -145,9 +197,10 @@ try {
     'installed-skills': { type: 'string' },
     skill: { type: 'string' },
     'codex-bin': { type: 'string' },
+    timeout: { type: 'string' },
   } });
   if (positionals.length !== 1) {
-    throw new Error('用法: node acceptance/codex-skill.mjs <cwd> [--plugin <id>] [--installed-skills <dir>] [--skill <name>] [--codex-bin <path>]');
+    throw new Error('用法: node acceptance/codex-skill.mjs <cwd> [--plugin <id>] [--installed-skills <dir>] [--skill <name>] [--codex-bin <path>] [--timeout <ms>]');
   }
   await inspect(fs.realpathSync(positionals[0]), values);
 } catch (error) {

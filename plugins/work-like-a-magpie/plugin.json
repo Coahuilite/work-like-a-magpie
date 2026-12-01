@@ -1,13 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "work-like-a-magpie",
-  "version": "0.3.0",
-  "description": "Five standalone engineering skills for repository memory, clear autonomy boundaries, end-to-end subsystem tracing, falsifiable verification, and mechanical regression gates.",
+  "version": "0.4.0",
+  "description": "Six standalone engineering skills for repository memory, clear autonomy boundaries, end-to-end subsystem tracing, falsifiable verification, mechanical regression gates, and transactional spec-delta merge gating.",
   "keywords": [
     "agent-skills",
     "engineering-workflow",
     "verification",
     "regression-gate",
-    "project-memory"
+    "project-memory",
+    "spec-merge-gate"
   ]
 }

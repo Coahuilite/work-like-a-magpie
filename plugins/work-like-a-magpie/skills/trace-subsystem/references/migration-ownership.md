@@ -16,5 +16,5 @@ The [live rerun on #889](https://github.com/yetone/magpie/pull/889#issuecomment-
 
 1. Fix one user action and locate the authoritative state that selects the implementation (config file, registry, or database column).
 2. Pick at least two distinct states (such as legacy path vs. migrated/retired path) and trace each: `who dispatches -> who executes -> what residual role the old code still plays`.
-3. If authorized to place a reverse signpost comment inside a misleading legacy file, name the current active owner, switching condition, target repo/module path, and what the remaining old code still does.
+3. When authorized to edit code, place a reverse signpost comment inside a misleading legacy file naming the current active owner, switching condition, target repo/module path, and what the remaining old code still does.
 4. When handing off an interrupted investigation, state what is ruled out and the next discriminating check—for example: *"Ruled out legacy adapter: current routing state points to the plugin. Remaining hypotheses are host argument marshaling vs. plugin handling; next step is comparing host input against plugin return value."*

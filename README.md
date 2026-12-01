@@ -2,9 +2,9 @@
 
 [中文说明 (README.zh-CN.md)](README.zh-CN.md)
 
-*"We only edited the label, and the old list disappeared."* When an issue like that lands, start with **scope-change** to separate active commitments from unapproved trade-offs, trace the live path with **trace-subsystem**, verify behavior and break tests on purpose with **verify-change**, capture lasting rationale in **curate-project-memory**, and lock recurring failures behind a mechanical check with **build-regression-gate**.
+*"We only edited the label, and the old list disappeared."* When an issue like that lands, start with **scope-change** to separate active commitments from unapproved trade-offs, trace the live path with **trace-subsystem**, verify routine changes and break tests on purpose with **verify-change**, capture lasting rationale in **curate-project-memory**, lock regressions behind mechanical checks with **build-regression-gate**, and gate major spec-delta merges with **gate-spec-merge** (`Spec₀ + ΔSpec -> Impl -> Blind ΔObs -> Bidirectional Diff -> HOLD / READY / MERGED`).
 
-This repository packages five standalone engineering skills distilled from [yetone/magpie](https://github.com/yetone/magpie). Each skill follows the [Agent Skills specification](https://agentskills.io/specification) with three-tier progressive disclosure, and each language package conforms to [Agent Plugins 1.0.0](https://agent-plugins.org/specification):
+This repository packages **six standalone engineering skills** distilled from [yetone/magpie](https://github.com/yetone/magpie). Each skill follows the [Agent Skills specification](https://agentskills.io/specification) with three-tier progressive disclosure and controlled bilingual normative wording (`MUST/MUST NOT/SHOULD/SHOULD NOT/MAY` ↔ `必须/不得/宜/不宜/可`), and each language package conforms to [Agent Plugins 1.0.0](https://agent-plugins.org/specification):
 
 - **English primary package**: [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) (`work-like-a-magpie`)
 - **Chinese parallel package**: [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) (`work-like-a-magpie-zh`)
@@ -16,17 +16,18 @@ node ./acceptance/check-format.mjs
 node --test ./acceptance/scripts.test.mjs
 ```
 
-## Five Standalone Skills
+## Six Standalone Skills
 
-All five skills work with native project specs/contracts as well as OpenSpec (only when a project already uses it), and require no external memory server or MCP service:
+All six skills work with native project specs/contracts as well as OpenSpec (only when a project already uses it), require no external memory server or MCP service, and cap active multi-session workflows at `<= 3` main agent sessions:
 
 | Immediate problem | Skill | What you get |
 |---|---|---|
-| Which parts of this issue/PR are approved vs. pending decision? | [scope-change](plugins/work-like-a-magpie/skills/scope-change/SKILL.md) | Active commitments, task scope, adjacent invariants, disclosure boundary, and explicit stop-for-decision options |
-| Which implementation actually executes, and what siblings/derivatives are affected? | [trace-subsystem](plugins/work-like-a-magpie/skills/trace-subsystem/SKILL.md) | Evidence-backed call path, sibling/derivative sweep, bidirectional signposts, and worktree/handoff discipline |
-| Does the fix really hold, or are implementation and tests passing together for the wrong reason? | [verify-change](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) | Real-entry observation, baseline vs. target comparison, break-on-purpose proof, and structured Run/Broken/Untested receipt |
-| Which docs update with this change, and how should lessons graduate without rotting? | [curate-project-memory](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) | Single-source-of-truth lookup, event-driven lesson promotion & shrinking, diff/tree audit, and self-contained handoff slot |
-| How do we stop the same failure mechanically on the command changers already run? | [build-regression-gate](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) | Hard-to-game mechanical gate or pre-publication leak guard backed by good, bad, bypass, and recovery runs |
+| Which parts of this issue/PR are approved vs. pending decision? | [scope-change](plugins/work-like-a-magpie/skills/scope-change/SKILL.md) | Active commitments, separate written-approval tracking, adjacent invariants, disclosure/local-observer bounds, and explicit stop options |
+| Which implementation actually executes, and what siblings/derivatives are affected? | [trace-subsystem](plugins/work-like-a-magpie/skills/trace-subsystem/SKILL.md) | Isolation-first fork, evidence-backed many-to-many call paths, sibling/derivative sweep, bidirectional signposts, and handoff discipline |
+| Does a routine fix really hold, or are code and tests passing together for the wrong reason? | [verify-change](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) | Real-entry observation, baseline vs. target comparison, break-on-purpose proof, trial-merge SHA pinning, and role-separated receipts |
+| Which docs update with this change, and how should lessons graduate without rotting? | [curate-project-memory](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) | Single-source-of-truth lookup, event-driven lesson promotion & provenance-preserving shrinking, full diff/untracked tree audit, and sender/receiver handoff |
+| How do we stop a reproducible failure mechanically on the command changers already run? | [build-regression-gate](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) | Repo-policy-respecting mechanical gate or pre-publication outlet guard backed by good, bad, bypass (sole or twin guard), and recovery runs |
+| Should approved spec deltas (`ΔSpec`) be archived back into the authoritative master spec (`Spec₀`)? | [gate-spec-merge](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) | Transactional spec-delta round-trip merge gate: sealed `ΔSpec`, isolated blind `ΔObs`, bidirectional diff (`ΔSpec \ ΔObs` & `ΔObs \ ΔSpec`), and `HOLD / READY / MERGED` under a `<= 3`-session cap |
 
 ## Using in Any Session or in Codex
 
@@ -39,7 +40,7 @@ To test local plugin discovery in an isolated Codex home, follow [acceptance/REP
 
 ## Package Layout
 
-Both `plugins/work-like-a-magpie/` (English) and `plugins/work-like-a-magpie-zh/` (Chinese) share the exact same 16-file layout:
+Both `plugins/work-like-a-magpie/` (English) and `plugins/work-like-a-magpie-zh/` (Chinese) share the exact same 18-file layout:
 
 ```text
 work-like-a-magpie/  (and parallel work-like-a-magpie-zh/)
@@ -66,10 +67,14 @@ work-like-a-magpie/  (and parallel work-like-a-magpie-zh/)
     │   ├── SKILL.md
     │   └── references/
     │       └── decisions-and-history.md
-    └── build-regression-gate/
+    ├── build-regression-gate/
+    │   ├── SKILL.md
+    │   └── references/
+    │       └── where-the-check-runs.md
+    └── gate-spec-merge/
         ├── SKILL.md
         └── references/
-            └── where-the-check-runs.md
+            └── delta-reconciliation.md
 ```
 
-Design notes and Magpie case sources live in [research/README.md](research/README.md); local verification receipts and boundaries live in [acceptance/README.md](acceptance/README.md) and [acceptance/REPLAY.md](acceptance/REPLAY.md). The sixth topic ([low-cost automation loops](research/06-research.md)) remains research-only and is not bundled in the plugin.
+Design notes and Magpie case sources live in [research/README.md](research/README.md); local verification receipts and boundaries live in [acceptance/README.md](acceptance/README.md) and [acceptance/REPLAY.md](acceptance/REPLAY.md). The research topic on [low-cost automation loops](research/06-research.md) remains research-only and is not bundled in the plugin.

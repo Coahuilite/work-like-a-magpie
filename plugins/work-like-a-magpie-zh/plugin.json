@@ -1,14 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "work-like-a-magpie-zh",
-  "version": "0.3.0",
-  "description": "将仓库自记忆、分层自治、整链追踪、可证伪验收与机械门禁封装为五项可独立调用的工程技能（中文版）。",
+  "version": "0.4.0",
+  "description": "将仓库自记忆、分层自治、整链追踪、可证伪验收、机械门禁与规格增量合入闸门封装为六项可独立调用的工程技能（中文版）。",
   "keywords": [
     "agent-skills",
     "engineering-workflow",
     "verification",
     "regression-gate",
     "project-memory",
+    "spec-merge-gate",
     "zh"
   ]
 }

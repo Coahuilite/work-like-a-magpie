@@ -11,7 +11,17 @@ import { inflateRawSync, crc32 } from 'node:zlib';
 
 const acceptance = path.dirname(fileURLToPath(import.meta.url));
 const schemaId = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
-const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'];
+const names = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta'];
+const canonicalSkills = [
+  'build-regression-gate',
+  'curate-project-memory',
+  'gate-spec-merge',
+  'scope-change',
+  'trace-subsystem',
+  'verify-change',
+];
+const enLegend = 'Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.';
+const zhLegend = '规范用语：必须／不得＝硬要求；宜／不宜＝无正当理由须遵守的推荐；可＝仅表许可；步骤内祈使句＝进入该分支后即须执行的动作。';
 const members = ['README.md', 'stale-en.json', 'candidate.patch', 'receipt.md', 'LICENSE-upstream.txt'];
 const backtick = String.fromCharCode(96);
 const write = (file, data) => fs.writeFileSync(file, data);
@@ -46,8 +56,8 @@ function bad(result, diagnostic) {
   assert.match(result.stderr, diagnostic);
 }
 
-function formatFixture(t, dir = path.join(temp(t), 'plugin')) {
-  fs.mkdirSync(dir);
+function formatFixture(t, dir = path.join(temp(t), 'plugin'), skillNames = names, lang = 'en') {
+  fs.mkdirSync(dir, { recursive: true });
   const manifest = path.join(dir, 'plugin.json');
   json(manifest, {
     $schema: schemaId, name: 'sample.plugin', version: '1.0.0', description: 'Sample',
@@ -57,14 +67,22 @@ function formatFixture(t, dir = path.join(temp(t), 'plugin')) {
   });
   const skills = path.join(dir, 'skills');
   fs.mkdirSync(skills);
-  for (const name of names) {
+  const legend = lang === 'zh' ? zhLegend : enLegend;
+  for (const name of skillNames) {
     const skill = path.join(skills, name);
     fs.mkdirSync(skill);
-    write(path.join(skill, 'SKILL.md'), ['---', 'name: ' + name, 'description: Valid skill',
-      '---', '', '# Heading', 'Instructions.', ''].join('\n'));
+    write(path.join(skill, 'SKILL.md'), [
+      '---', 'name: ' + name, 'description: Valid skill', '---', '',
+      '# Heading', '', legend, '',
+      lang === 'zh' ? '## 先看权限与停手红线' : '## Authority & Stop Redlines (Check First)', '',
+      lang === 'zh' ? '- 必须遵守边界。' : '- You MUST respect boundaries.', '',
+      lang === 'zh' ? '## 执行步骤' : '## Steps', '',
+      lang === 'zh' ? '1. 执行核验。' : '1. Verify inputs.', '',
+    ].join('\n'));
   }
-  const entry = path.join(skills, 'alpha', 'SKILL.md');
-  const refs = path.join(skills, 'alpha', 'references');
+  const first = skillNames[0];
+  const entry = path.join(skills, first, 'SKILL.md');
+  const refs = path.join(skills, first, 'references');
   fs.mkdirSync(refs);
   const ref = path.join(refs, 'guide.md');
   const image = path.join(refs, 'diagram (one).svg');
@@ -72,13 +90,13 @@ function formatFixture(t, dir = path.join(temp(t), 'plugin')) {
   // CRLF, plain/quoted/folded/literal values, one metadata map, comments,
   // Chinese encoded anchor, repeated headings, fenced and inline examples.
   write(entry, [
-    '---', '# A comment', 'name: "alpha" # exact name',
+    '---', '# A comment', 'name: "' + first + '" # exact name',
     'description: >-', '  A folded first line', '  and a second line.',
     "license: 'MIT'", 'compatibility: |', '  Works offline.',
     'metadata:', "  author: 'It''s a sample'", '  version: "1.0\\u0030"',
     'allowed-tools: Read Bash', '---', '',
-    '# **Quick** ' + backtick + 'Start' + backtick, '## 中文标题',
-    '## Repeat', '## Repeat',
+    '# **Quick** ' + backtick + 'Start' + backtick, '', legend, '',
+    '## 中文标题', '## Repeat', '## Repeat',
     '[local](#quick-start) [中文](#中文标题) [repeat](#repeat-1)',
     '[guide](references/guide.md#' + encodeURIComponent('另一个标题') + ')',
     '[English](references/guide.md#english-title)',
@@ -87,10 +105,36 @@ function formatFixture(t, dir = path.join(temp(t), 'plugin')) {
     backtick + '[ignored](missing.md)' + backtick,
     backtick.repeat(3) + 'md', '[ignored](missing.md)', backtick.repeat(3),
     '~~~md', '[ignored](missing.md)', '~~~', '',
+    '## Authority & Stop Redlines (Check First)', '',
+    '- Observer MUST NOT emit `Pass` or target verdicts.', '',
+    '## Steps', '',
+    '1. Verify outputs cleanly; 按项目明示优先级裁决冲突，不误报名词。', '',
   ].join('\r\n'));
-  write(ref, '# 另一个标题\n## English Title\n[back](#另一个标题)\n[web](https://example.invalid/H1)\n');
+  write(ref, '# 另一个标题\n## English Title\n[back](#另一个标题)\n[web](https://example.invalid/H1)\n历史案例连续数次出现，可按需使用 as needed。\n');
   return { dir, manifest, skills, entry, refs, ref };
 }
+
+function repoFixture(t) {
+  const repo = temp(t);
+  const enDir = path.join(repo, 'plugins', 'work-like-a-magpie');
+  const zhDir = path.join(repo, 'plugins', 'work-like-a-magpie-zh');
+  const en = formatFixture(t, enDir, canonicalSkills, 'en');
+  const zh = formatFixture(t, zhDir, canonicalSkills, 'zh');
+  changeManifest(en, m => { m.name = 'work-like-a-magpie'; m.version = '0.4.0'; });
+  changeManifest(zh, m => { m.name = 'work-like-a-magpie-zh'; m.version = '0.4.0'; });
+  const marketDir = path.join(repo, '.agents', 'plugins');
+  fs.mkdirSync(marketDir, { recursive: true });
+  const market = path.join(marketDir, 'marketplace.json');
+  json(market, {
+    name: 'magpie-local',
+    plugins: [
+      { name: 'work-like-a-magpie', source: { source: 'local', path: './plugins/work-like-a-magpie' }, policy: { installation: 'AVAILABLE' }, category: 'Productivity' },
+      { name: 'work-like-a-magpie-zh', source: { source: 'local', path: './plugins/work-like-a-magpie-zh' }, policy: { installation: 'AVAILABLE' }, category: 'Productivity' },
+    ],
+  });
+  return { repo, en, zh, market };
+}
+
 const format = (...args) => cli('check-format.mjs', args);
 const check = fixture => format('--package', fixture.dir);
 const changeManifest = (fixture, mutate) => {
@@ -100,25 +144,24 @@ const changeManifest = (fixture, mutate) => {
 };
 const append = (file, line) => fs.appendFileSync(file, '\n' + line + '\n');
 
-test('format: compliant five-skill package, including Chinese and duplicate anchors', t => {
+test('format: compliant six-skill package, including Chinese and duplicate anchors', t => {
   const fixture = formatFixture(t);
   const output = good(check(fixture));
   assert.match(output, /plugin\.json OK/);
-  assert.match(output, /5 skills OK/);
+  assert.match(output, /6 skills OK/);
 });
 test('format: explicit packages are all checked', t => {
   const first = formatFixture(t);
   const second = formatFixture(t);
   const output = good(format('--package', first.dir, '--package', second.dir));
-  assert.equal((output.match(/5 skills OK/g) ?? []).length, 2);
+  assert.equal((output.match(/6 skills OK/g) ?? []).length, 2);
   changeManifest(second, manifest => { delete manifest.name; });
   bad(format('--package', first.dir, '--package', second.dir), /缺少必填字段 name/);
 });
-test('format: explicit official schema and actual external constraints', t => {
+test('format: builtin author rule aligns with official schema (no mode flip)', t => {
   const fixture = formatFixture(t);
   const schema = path.join(temp(t), 'schema.json');
   const str = { type: 'string' };
-  // The applicable constraints of the official AP 1.0.0 schema.
   json(schema, {
     $schema: 'https://json-schema.org/draft/2020-12/schema', $id: schemaId,
     title: 'Agent Plugins Manifest', type: 'object', required: ['$schema', 'name'],
@@ -135,10 +178,57 @@ test('format: explicit official schema and actual external constraints', t => {
   });
   good(format('--package', fixture.dir, '--schema', schema));
   changeManifest(fixture, manifest => { manifest.author = 'Writer'; });
-  good(check(fixture)); // Inbuilt project contract accepts a string author.
+  bad(check(fixture), /author.*object/);
   bad(format('--package', fixture.dir, '--schema', schema), /外部 Schema.*author.*object/);
   json(schema, { $id: 'https://wrong.example/schema' });
   bad(format('--package', fixture.dir, '--schema', schema), /\$id/);
+});
+
+test('format: repo dual-package mode passes and catches missing package, slug, parity, and marketplace drift', t => {
+  const rf = repoFixture(t);
+  const okOut = good(format('--repo', rf.repo));
+  assert.match(okOut, /dual-package parity & marketplace OK/);
+
+  // 1. Version drift between EN and ZH
+  changeManifest(rf.zh, m => { m.version = '0.3.0'; });
+  bad(format('--repo', rf.repo), /version 不一致/);
+  changeManifest(rf.zh, m => { m.version = '0.4.0'; });
+
+  // 2. Asymmetric reference path
+  const extraRef = path.join(rf.zh.refs, 'extra.md');
+  write(extraRef, '# Extra\n');
+  append(rf.zh.entry, '[extra](references/extra.md)');
+  bad(format('--repo', rf.repo), /参考路径不对称/);
+  fs.unlinkSync(extraRef);
+  write(rf.zh.entry, read(rf.zh.entry).replace('\n[extra](references/extra.md)\n', ''));
+
+  // 3. Marketplace path drift
+  const origMarket = read(rf.market);
+  json(rf.market, {
+    name: 'magpie-local',
+    plugins: [
+      { name: 'work-like-a-magpie', source: { source: 'local', path: './plugins/work-like-a-magpie' } },
+      { name: 'work-like-a-magpie-zh', source: { source: 'local', path: './plugins/work-like-a-magpie' } },
+    ],
+  });
+  bad(format('--repo', rf.repo), /marketplace\.json.*不一致/);
+  write(rf.market, origMarket);
+
+  // 4. Non-canonical slug
+  const renamed = path.join(rf.en.skills, 'custom-slug');
+  fs.renameSync(path.join(rf.en.skills, 'scope-change'), renamed);
+  write(path.join(renamed, 'SKILL.md'), read(path.join(renamed, 'SKILL.md')).replace('name: scope-change', 'name: custom-slug'));
+  bad(format('--repo', rf.repo), /标准六项/);
+  fs.renameSync(renamed, path.join(rf.en.skills, 'scope-change'));
+  write(path.join(rf.en.skills, 'scope-change', 'SKILL.md'),
+    read(path.join(rf.en.skills, 'scope-change', 'SKILL.md')).replace('name: custom-slug', 'name: scope-change'));
+
+  // 5. Mixing --repo and --package MUST fail cleanly rather than silently ignoring --repo
+  bad(format('--repo', rf.repo, '--package', rf.en.dir), /--repo 与 --package 不得同时使用/);
+
+  // 6. Missing ZH package MUST NOT degrade to single-package green
+  fs.rmSync(rf.zh.dir, { recursive: true });
+  bad(format('--repo', rf.repo), /默认双包模式缺少必需插件包/);
 });
 
 const formatFailures = [
@@ -149,16 +239,16 @@ const formatFailures = [
   ['bad standard field type', f => changeManifest(f, m => { m.keywords = ['ok', 5]; }), /keywords\[1\].*string/],
   ['bad extension value', f => changeManifest(f, m => { m.extensions = { bad: 'value' }; }), /extensions\.bad.*object/],
   ['mcp.json', f => write(path.join(f.dir, 'mcp.json'), '{}'), /mcp\.json.*MCP/],
-  ['wrong skill count', f => fs.mkdirSync(path.join(f.skills, 'zeta')), /正好包含 5 个技能目录/],
+  ['wrong skill count', f => fs.mkdirSync(path.join(f.skills, 'eta')), /正好包含 6 个技能目录/],
   ['wrong entry case', f => fs.renameSync(f.entry, path.join(path.dirname(f.entry), 'skill.md')), /大小写完全一致的 SKILL\.md/],
   ['wrong plugin manifest case', f => fs.renameSync(f.manifest, path.join(f.dir, 'Plugin.json')), /大小写完全一致的 plugin\.json/],
-  ['missing description', f => write(f.entry, '---\nname: alpha\n---\n# Instructions\n'), /description 必填/],
+  ['missing description', f => write(f.entry, '---\nname: alpha\n---\n# Instructions\n' + enLegend + '\n'), /description 必填/],
   ['mismatched skill name', f => write(f.entry, read(f.entry).replace('name: "alpha"', 'name: wrong')), /name 与目录名须完全一致/],
-  ['description is not a string', f => write(f.entry, '---\nname: alpha\ndescription: true\n---\n# Instructions\n'), /description 必填/],
-  ['description over length', f => write(f.entry, '---\nname: alpha\ndescription: ' + 'a'.repeat(1025) + '\n---\ntext\n'), /description.*1024/],
+  ['description is not a string', f => write(f.entry, '---\nname: alpha\ndescription: true\n---\n# Instructions\n' + enLegend + '\n'), /description 必填/],
+  ['description over length', f => write(f.entry, '---\nname: alpha\ndescription: ' + 'a'.repeat(1025) + '\n---\n' + enLegend + '\n'), /description.*1024/],
   ['unknown frontmatter field', f => write(f.entry, read(f.entry).replace('name: "alpha"', 'unexpected: value\r\nname: "alpha"')), /未定义字段 unexpected/],
-  ['non-string compatibility', f => write(f.entry, '---\nname: alpha\ndescription: ok\ncompatibility: 45\n---\ntext\n'), /compatibility.*字符串/],
-  ['nested metadata', f => write(f.entry, '---\nname: alpha\ndescription: ok\nmetadata:\n  key:\n    nested: value\n---\ntext\n'), /metadata.*一层/],
+  ['non-string compatibility', f => write(f.entry, '---\nname: alpha\ndescription: ok\ncompatibility: 45\n---\n' + enLegend + '\n'), /compatibility.*字符串/],
+  ['nested metadata', f => write(f.entry, '---\nname: alpha\ndescription: ok\nmetadata:\n  key:\n    nested: value\n---\n' + enLegend + '\n'), /metadata.*一层/],
   ['empty body', f => write(f.entry, '---\nname: alpha\ndescription: ok\n---\n'), /正文不能为空/],
   ['body over 500 lines', f => append(f.entry, 'Instructions.\n'.repeat(501)), /正文超过 500 行/],
   ['broken path', f => append(f.entry, '[bad](references/missing.md)'), /missing\.md.*不存在/],
@@ -185,6 +275,15 @@ const formatFailures = [
   ['D17 leak', f => append(f.ref, 'D17 result.'), /guide\.md:\d+: 泄露内部验收代号 D17/],
   ['G1 leak', f => append(f.ref, 'G1 result.'), /guide\.md:\d+: 泄露内部验收代号 G1/],
   ['Chinese jargon leak', f => append(f.ref, '目录回放'), /guide\.md:\d+: 泄露内部验收代号 目录回放/],
+  ['missing normative legend', f => write(f.entry, read(f.entry).replace(enLegend, 'No legend here.')), /缺少标准规范用语图例/],
+  ['ZH banned hedge 可记入 in Steps', f => append(f.entry, '2. 事故可记入经验库。'), /禁止含糊软化词: 可记入/],
+  ['ZH banned hedge 按需阅读 in Steps', f => append(f.entry, '2. 按需阅读 [guide](references/guide.md)。'), /禁止含糊软化词: 按需阅读/],
+  ['ZH banned hedge 尽量 in Steps', f => append(f.entry, '2. 尽量保持一致。'), /禁止含糊软化词: 尽量/],
+  ['ZH banned hedge 优先 in Steps', f => append(f.entry, '2. 优先运行本地测试。'), /禁止含糊软化词: 优先/],
+  ['EN banned hedge as needed in Steps', f => append(f.entry, '2. Edit files as needed.'), /禁止含糊软化词: as needed/],
+  ['EN banned hedge try to in Steps', f => append(f.entry, '2. Try to run tests.'), /禁止含糊软化词: Try to/],
+  ['EN blind observer + Pass receipt conflict', f => append(f.entry, '```text\nVerdict | <Single-Session Review / Independent Blind Observation> | <Pass / Fix Impl>\n```'), /角色分离冲突/],
+  ['ZH blind observer + 通过 receipt conflict', f => append(f.entry, '```text\n结论｜<单会话复核 / 独立盲观察>｜<通过 / 修实现>\n```'), /角色分离冲突/],
 ];
 for (const [name, mutate, diagnostic] of formatFailures) {
   test('format rejects ' + name, t => {
@@ -259,14 +358,23 @@ test('replay: real history H1 round-trips byte for byte', t => {
   for (const name of members) assert.deepEqual(actual.get(name), fs.readFileSync(path.join(fixture.source, name)));
 });
 for (const token of ['AP_DEMO_KEY_synthetic-123456789', 'Authorization: Bearer fake-synthetic-value']) {
-  test('replay rejects ' + token.split(' ')[0].replace(/AP_DEMO_KEY_.*/, 'demo key'), t => {
+  test('replay rejects ' + token.split(' ')[0].replace(/AP_DEMO_KEY_.*/, 'demo key') + ' and recovers on same fixture after replacing canary', t => {
     const fixture = replayFixture(t);
-    write(path.join(fixture.source, 'receipt.md'), 'Safe line\n' + token + '\n');
+    const receiptPath = path.join(fixture.source, 'receipt.md');
+    write(receiptPath, 'Safe line\n' + token + '\n');
+    // Bad case: outermost exit non-zero, no ZIP produced, secret not echoed.
     const result = replay(fixture);
     bad(result, /receipt\.md:2: 请用合成值替换凭据/);
     assert.equal(fs.existsSync(fixture.target), false);
     const secret = token.includes('Bearer ') ? token.split('Bearer ')[1] : token;
     assert.ok(!(result.stderr + result.stdout).includes(secret));
+    // Bypass control: raw unguarded read of the same bad fixture still contains the secret.
+    assert.ok(read(receiptPath).includes(secret));
+    // Recovery on the exact same failed fixture: replace canary and rerun exact export entry.
+    write(receiptPath, 'Safe line\n<REDACTED_SYNTHETIC_PLACEHOLDER>\n');
+    good(replay(fixture));
+    const actual = unzip(fs.readFileSync(fixture.target));
+    assert.equal(actual.get('receipt.md').toString('utf8'), 'Safe line\n<REDACTED_SYNTHETIC_PLACEHOLDER>\n');
   });
 }
 test('replay refuses to overwrite existing ZIP', t => {
@@ -289,7 +397,7 @@ test('replay rejects invalid UTF-8 without creating ZIP', t => {
   assert.equal(fs.existsSync(fixture.target), false);
 });
 
-function codexFixture(t) {
+function codexFixture(t, { stallAfterInit = false } = {}) {
   const cwd = temp(t), root = path.join(cwd, 'installed skills'), mock = path.join(cwd, 'mock.mjs');
   const skills = [
     { name: 'scope-change', enabled: true, pluginId: 'work-like-a-magpie@magpie-local',
@@ -305,7 +413,13 @@ function codexFixture(t) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     write(file, '# Mock\n');
   }
-  const errors = ['work-like-a-magpie: warning', 'unrelated: warning'];
+  const errors = [
+    'work-like-a-magpie: en warning',
+    'work-like-a-magpie-zh: zh warning',
+    'other@local: other warning',
+    { path: path.join(root, 'trace-subsystem', 'SKILL.md'), message: 'extra-root warning' },
+    'unrelated: warning',
+  ];
   write(mock, [
     "import assert from 'node:assert/strict';",
     "import { createInterface } from 'node:readline';",
@@ -314,6 +428,7 @@ function codexFixture(t) {
     'const root = ' + JSON.stringify(root) + ';',
     'const skills = ' + JSON.stringify(skills) + ';',
     'const errors = ' + JSON.stringify(errors) + ';',
+    'const stallAfterInit = ' + JSON.stringify(stallAfterInit) + ';',
     'const send = v => console.log(JSON.stringify(v));',
     'let state = 0;',
     'for await (const line of createInterface({input: process.stdin, crlfDelay: Infinity})) {',
@@ -328,6 +443,7 @@ function codexFixture(t) {
     "    case 'skills/extraRoots/set':",
     '      assert.equal(state++, 2); assert.deepEqual(msg.params.extraRoots, [root]); reply({}); break;',
     "    case 'skills/list':",
+    '      if (stallAfterInit) { await new Promise(() => {}); }',
     '      assert.ok(state === 2 || state === 3); state = 4;',
     '      assert.deepEqual(msg.params, {cwds: [cwd], forceReload: true});',
     '      reply({data:[{skills, errors}]}); break;',
@@ -351,24 +467,29 @@ function codexFixture(t) {
     "      send({id:5,result:{turn:{id:'turn-1'}}});",
     '  }',
     '}',
-    'assert.ok(state === 4 || state === 7);',
+    'if (!stallAfterInit) assert.ok(state === 4 || state === 7);',
   ].join('\n'));
   return { cwd, root, mock, skills, errors };
 }
 const codex = (f, args = [], input) => cli('codex-skill.mjs', [f.cwd, '--codex-bin', f.mock, ...args], input);
-test('codex: default and selected plugin inventory', t => {
+test('codex: default, zh, and custom plugin error filtering do not cross-contaminate', t => {
   const f = codexFixture(t);
-  for (const [args, skill] of [[[], f.skills[0]], [['--plugin', f.skills[1].pluginId], f.skills[1]]]) {
+  const cases = [
+    [[], [f.skills[0]], [f.errors[0]]],
+    [['--plugin', 'work-like-a-magpie-zh@magpie-local'], [f.skills[1]], [f.errors[1]]],
+    [['--plugin', 'other@local'], f.skills.slice(2), [f.errors[2]]],
+  ];
+  for (const [args, skills, expectedErrors] of cases) {
     const actual = JSON.parse(good(codex(f, args)));
     assert.deepEqual(actual, { client: 'mock-codex', source: 'installed-plugin',
-      skills: [skill], errors: [f.errors[0]] });
+      skills, errors: expectedErrors });
   }
 });
-test('codex: process-only root inventory overrides plugin filter', t => {
+test('codex: process-only root inventory filters both skills and errors by extra root', t => {
   const f = codexFixture(t);
   const actual = JSON.parse(good(codex(f, ['--plugin', f.skills[1].pluginId, '--installed-skills', f.root])));
   assert.deepEqual(actual, { client: 'mock-codex', source: 'process-extra-root',
-    skills: f.skills.slice(2), errors: [f.errors[0]] });
+    skills: f.skills.slice(2), errors: [f.errors[3]] });
 });
 test('codex: explicit read-only skill turn, server request denial and early events', t => {
   const f = codexFixture(t);
@@ -380,6 +501,10 @@ test('codex: explicit read-only skill turn, server request denial and early even
   } });
   assert.equal(text, '只读结果');
   assert.equal(completed, 'turn/completed: completed');
+});
+test('codex: stalled server fails cleanly on bounded --timeout', t => {
+  const f = codexFixture(t, { stallAfterInit: true });
+  bad(codex(f, ['--timeout', '250']), /timed out after 250ms/);
 });
 test('codex rejects missing task or disabled skill', t => {
   const f = codexFixture(t);

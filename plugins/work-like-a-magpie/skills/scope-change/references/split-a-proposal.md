@@ -19,7 +19,7 @@ In Magpie's [maintainer response on issue #2118](https://github.com/yetone/magpi
 3. **Record all three tiers explicitly** (format example only—actual exploration and implementation rights come from your target project's issue):
 
 > - **Approved to implement**: Pre-inference context injection (fail-open on timeout) and post-stream async notification.
-> - **Exploration only**: Estimate multi-turn tool-loop latency and cost using synthetic requests; do not send real upstream calls or touch production paths.
+> - **Exploration only**: Estimate multi-turn tool-loop latency and cost using synthetic requests; MUST NOT send real upstream calls or touch production paths.
 > - **Deferred pending decision**: Gateway-executed tool loops; hand off to the maintainer owning billing and gateway architecture to weigh multi-turn cost and streaming compatibility.
 
 If the target project has not even authorized exploration, list only the pending options and consequences without starting exploratory code.

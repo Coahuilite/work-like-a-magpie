@@ -1,5 +1,22 @@
 # 本地签收 · work-like-a-magpie
 
+## 0.4.0 · 受控双语规范、第 6 项 `gate-spec-merge`、全量 P0 逻辑修复与三层自举盲审
+
+**受控双语规范用语（三层落地，无伪 DSL）。** 全套 6 项 EN/ZH 技能统一在 `SKILL.md` 顶部加入 1 行标准规范用语图例，实行“步骤内条件在前祈使句 + 红线闭环 5 槽 `MUST/MUST NOT/SHOULD/SHOULD NOT/MAY` ↔ `必须/不得/宜/不宜/可`”，关闭 `0.3.0` 盲审检出的全部动作级中英漂移（如 `append`→`可记入`、`read`→`按需阅读`、`billing/cost`→`收费`、`useful or relied-upon`→`未规定但确有依赖`、`no-doc-change`→`零改动` 等），并将完整对照标准与豁免区沉淀在仓内 [AGENTS.md](../AGENTS.md)。
+
+**新增第 6 项独立技能 `gate-spec-merge` 与既有 5 项 P0 逻辑修复。** 经维护者红区书面批准将双包由 5 项（16 文件）扩至 6 项（18 文件），新增对称独立技能 [gate-spec-merge (EN)](../plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) / [gate-spec-merge (ZH)](../plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) 及一层参考 `references/delta-reconciliation.md`，专门负责 `Spec₀ + ΔSpec → 实现 → 独立盲观察 ΔObs → 双向集合对账 → HOLD / READY / MERGED` 事务型规格合入闸门，并设定 `<= 3` 主会话硬上限（默认 2 会话，最高 3 会话）。同步修复既有 5 项技能全部 P0 逻辑冲突：`scope-change` 红线前置并绑定跳过写权、拆清现行条款/书面批准与本地观察人；`trace-subsystem` 冷启动分流前移至 Step 1、支持制品版本与多对多链路；`verify-change` 彻底拆分《盲观察实况回执》与《裁决回执》、补齐反事实未验签收上限、试合并双 SHA 与退役版本/消费者核对；`curate-project-memory` 解除与门禁接线的权限冲突、升级树完整性至完整 diff 与未跟踪清单、保留退役出处指针与自指 SHA 消歧；`build-regression-gate` 恢复目标仓测试/CI 限制尊重、支持早置双生门禁绕过对照、补全受众变化触发、只读出口豁免与 `CI作业已验 / 分支保护已验` 分级。
+
+**Tier 1 确定性门禁与验收脚本防假绿加固。** 升级 [check-format.mjs](check-format.mjs)（禁止默认双包退化为单包绿、强制 6 项标准 slug 与 EN/ZH 参考路径对称、校 `.agents/plugins/marketplace.json` 一致性、对齐官方 Schema 的 `author` 对象约束、禁止 `--repo` 与 `--package` 混用、读取前先验包根在仓内、新增规范图例/作用域化禁用软化词/盲观察角色分离回执守卫）与 [codex-skill.mjs](codex-skill.mjs)（按所选 `--plugin` ID 或 `--installed-skills` 根精确过滤错误，新增 `--timeout` 有界超时）。实跑结果：`node ./acceptance/check-format.mjs` 退出 0（EN/ZH 各 `6 skills OK` + `dual-package parity & marketplace OK`）；`node --test ./acceptance/scripts.test.mjs` **64/64 全通过**（含同夹具金丝雀恢复、双包防退化、规范用语正反例与超时测试）；`agy plugin validate --strict` 对 EN/ZH 双包均退出 0（`skills 6`）；以 Stage-0（`0.3.0 @ 9200a7b`）旧检查器对照 `0.4.0` 仅触发已批准的 `5→6` 技能数 override，反用 `0.4.0` 检查器扫 `0.3.0` 基线精准命中旧软化词与 `verify-change:48` 角色混排并退出 1。
+
+**Tier 2 靶向行为因果反事实（10/10）。** 在已登录 Codex 0.172.0（`gpt-6.2-astra` `low` `fast`，每题独立 `ephemeral` 无历史只读线程）完成 EN + ZH 两组严格 `old → candidate → revert-1-clause → restore + 合法邻例` 因果验证：Suite A（EN `verify-change` 盲观察回执隔离）5/5 通过，`0.3.0` 与撤回单条款变体均迫使观察者输出 `Verdict | Independent Blind Observation | Undetermined` 与 `base` 栏，`0.4.0` 与恢复变体严格只输出纯观察回执，非盲单席邻例正常输出 `Pass`；Suite B（ZH `curate-project-memory` 事故经验追加）5/5 通过，`0.3.0`（`可在当次修复提交中记入`）与仅改回一字 `可` 的变体均判 `OPTIONAL_SKIP`，`0.4.0`（1 行规范图例 + 步骤祈使句）与恢复变体均直接引用图例判 `MUST_APPEND`，4 次未裁决客户提议邻例准确判 `REJECT_AND_STOP`。
+
+**Tier 3 隔离 Codex 发现、EN/ZH 自然路由 Kill Gate 与两轮盲态 `ΔObs` 往返对账。**
+- **隔离双包发现**：在临时 `CODEX_HOME` 同时注册并安装 EN/ZH 两包，安装缓存副本均通过 `check-format.mjs --package`，`codex-skill.mjs` 实测列出 [英文主包六项已启用技能](receipts/codex-skills-0.4.0.json) 与 [中文平行包六项已启用技能](receipts/codex-skills-0.4.0-zh.json)（各 6/6 enabled、`errors: []`，路径已去敏）。
+- **第 6 项技能自然路由防碰撞 Kill Gate（10/10）**：在已登录 Codex 通过进程级 `skills/extraRoots/set` 分别挂载 EN 6 技能与 ZH 6 技能，不传 `--skill` 也不提技能名，测试 5 类高碰撞边界场景（常规 `verify-change`、常规 `curate-project-memory`、显式 `gate-spec-merge`、**不含任何 `ΔSpec/ΔObs/Spec₀/HOLD` 术语的纯自然语言规格合入需求**、`scope-change`），EN 5/5 与 ZH 5/5 全部 100% 精准路由且零误抢。
+- **两轮物理剥离盲态 `ΔObs` 往返对账**：按 `gate-spec-merge` 协议将 `before-0.3.0`（`9200a7b`，37 文件）与 `after-0.4.0`（41 文件）剥离 `.git`/文档/封存规格后交独立无历史盲观察者（`gpt-6.2-astra` `high`/`medium` `fast`）。Round 1 盲审成功拦截 `HOLD` 级真缺陷（最关键为 ZH `gate-spec-merge/SKILL.md:25` 双重否定反转“永远无法访问的目录之外”及 ZH `build-regression-gate/SKILL.md:48` “可复用”强度软化，另有 `--repo --package` 混参放行等 4 处工具边界与若干双语细节）；全部修复并重刷隔离安装后，Round 2 盲复检证实所有 `HOLD` 项闭合，剩余 4 处微小静态边界同步收口并通过 Tier 1 全检，对账结论转为 `READY`。
+
+**未测范围。** `0.4.0` 未重跑历史 `H1` / `C1` / `blind-v0` 全套多轮端到端模型对抗回放，未实测云端 CI 分支保护或非 Codex 宿主客户端，也未在外部目标仓执行 `gate-spec-merge` 的实际主规格写入与 `MERGED` 归档回读；下方历史版本回执仅代表各自旧版，不为 `0.4.0` 背书。
+
 ## 0.3.0 · 中英双包重构、Magpie 实证校准与纯 Node.js 验收
 
 **双包架构与 Agent Skills 渐进式披露。** 英文版迁至主路径 [plugins/work-like-a-magpie/](../plugins/work-like-a-magpie/)（`work-like-a-magpie`），中文版独立为平行包 [plugins/work-like-a-magpie-zh/](../plugins/work-like-a-magpie-zh/)（`work-like-a-magpie-zh`），同为 16 文件对称结构（`plugin.json` + 5 份 47–55 行 `SKILL.md` + 10 份一层深度 `references/*.md`）。五项技能按一手 `yetone/magpie` 核查与仓内实证重构：确立 L0/L1/L2 分层结构化自治、解除 `verify-change` 单会话盲审死锁、将盲观察与冷启动考场外移 `references/`、补齐读单三铁律/来源触发 Harm-first/整链四防漏/事件驱动记忆晋升收缩/防刷分与代码派生门禁，并堵死 `curate-project-memory` 默认值与多次未裁决反馈越权漏洞、清空包内未定义内部代号。

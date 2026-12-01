@@ -59,7 +59,7 @@ try {
 }
 ```
 
-`plugin list` 查两个插件是否启用；最后两行通过新进程的 `skills/list` 分别查英文主包（`work-like-a-magpie@magpie-local`）与中文平行包（`work-like-a-magpie-zh@magpie-local`）实际贡献的五项技能。注册、缓存和配置全部留在临时测试目录内。
+`plugin list` 查两个插件是否启用；最后两行通过新进程的 `skills/list` 分别查英文主包（`work-like-a-magpie@magpie-local`）与中文平行包（`work-like-a-magpie-zh@magpie-local`）实际贡献的六项技能。`codex-skill.mjs` 按所选 `--plugin` ID 或 `--installed-skills` 根目录精确过滤错误，并提供有界 `--timeout <ms>`（默认 `120000`）防止挂死。注册、缓存和配置全部留在临时测试目录内。
 
 ## 根清单与技能格式
 
@@ -79,13 +79,13 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-like-a-magpie-zh
 ```
 
-### Agent Skills：逐个验技能与渐进式披露
+### Agent Skills：逐个验技能、受控规范用语与渐进式披露
 
-[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行；同时扫描 `SKILL.md` 与 `references/*.md` 全部相对链接和 `#fragment` 标题锚点（含中英文 ATX 标题），强制 `references/` 仅一层深度（禁止参考间链式跳转）、零孤儿参考文件、零跨技能或出包链接、零未定义内部验收代号泄露。
+[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行；同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
 
 ### Agent Plugins：验安装单元
 
-按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现五个 `SKILL.md`，且不声明 `mcp.json`。全套正反例（含缺 `name`、缺 `description`、断锚点、超一层参考、孤儿文件、黑话泄露、金丝雀凭据拦截）均已自动化覆盖于 `node --test ./acceptance/scripts.test.mjs`。
+按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套 64 项自动化正反例（含双包防退化、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复及 `codex-skill.mjs` 精确错误过滤与超时）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
 
 ## 在两种规格下跑同一个补丁
 

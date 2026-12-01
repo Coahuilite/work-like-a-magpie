@@ -15,10 +15,10 @@ Always keep three artifacts distinct in project memory:
 - **Maintainer ruling**: the maintainer explicitly decided both legacy and migrated accounts must be read;
 - **Active contract**: the outward delivery guarantee produced by that ruling.
 
-Recurring misses justify tightening checks or gates protecting the active contract. Proposing instead that *"failing to read migrated accounts still counts as successful delivery"* alters success semantics—no number of incident records can replace fresh written maintainer approval.
+Recurring misses justify tightening checks or gates protecting the active contract (with separate gate-wiring authorization where required). Proposing instead that *"failing to read migrated accounts still counts as successful delivery"* alters success semantics—no number of incident records can replace fresh written maintainer approval.
 
 ## Private Measurements That Can Only Be Audited
 
 Magpie's [privacy threshold decision](https://github.com/yetone/magpie/commit/e96a8d2d400ae6328b7d7b60d39c9dcc7001cf61) recorded local maintainer observations across 2,000 real sessions plus labeled samples: raising the model threshold cut false positives but missed redacting real names, so the default threshold was kept. The commit captured model version, sample scope, comparison method, and trade-off—readers without the private transcripts can audit the reasoning, but cannot independently recompute the numbers.
 
-For similar private measurements, commit only the minimum auditable record: exact version and method, disclosable sample scope and summary metrics, the decision made, and an explicit note that independent recomputation is impossible without the private raw data. Never attach per-person records or local private file paths, and never copy another project's threshold as your own default.
+For similar private measurements, commit only the minimum auditable record: exact version and method, disclosable sample scope and summary metrics, the decision made, and an explicit note that independent recomputation is impossible without the private raw data. You MUST NOT attach per-person records or local private file paths, and MUST NOT copy another project's threshold as your own default.
