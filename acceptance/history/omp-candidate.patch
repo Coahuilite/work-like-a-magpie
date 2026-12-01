@@ -1,0 +1,72 @@
+diff --git a/site/docs-index.mjs b/site/docs-index.mjs
+index b214be5..38de514 100644
+--- a/site/docs-index.mjs
++++ b/site/docs-index.mjs
+@@ -8,6 +8,7 @@
+ // stale (five times on main from 11-13 to 11-17).
+ import { createHash } from "node:crypto";
+ import { readFile, readdir, writeFile } from "node:fs/promises";
++import { pathToFileURL } from "node:url";
+ import { build as llmsFull } from "./llms-full.mjs";
+ import { build as searchIndex } from "./search-index.mjs";
+ 
+@@ -36,4 +37,6 @@ export async function writeAll() {
+   await writeFile(SUMS, await sums());
+ }
+ 
+-if (import.meta.url === `file://${process.argv[1]}`) await writeAll();
++// run as a script; the comparison is by URL, so it also holds when the
++// checkout's path has a space, a % or a non-ASCII name in it
++if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await writeAll();
+diff --git a/site/llms-full.mjs b/site/llms-full.mjs
+index 56d1ef5..fd160f2 100644
+--- a/site/llms-full.mjs
++++ b/site/llms-full.mjs
+@@ -3,6 +3,7 @@
+ // Run `node llms-full.mjs` after changing a docs page; a test fails while
+ // the committed file differs from what this builds.
+ import { readFile, readdir } from "node:fs/promises";
++import { pathToFileURL } from "node:url";
+ 
+ const pub = new URL("./public/", import.meta.url);
+ 
+@@ -85,8 +86,11 @@ export async function build() {
+ // run as a script, it writes every file built from the docs (docs-index.mjs).
+ // Not awaited at the top: docs-index.mjs imports this module back, and an
+ // import of it waits for this one to finish, which a top-level await of
+-// that import never lets it do (node exits 13 with nothing written, #7065)
+-if (import.meta.url === `file://${process.argv[1]}`) {
++// that import never lets it do (node exits 13 with nothing written, #7065).
++// The two sides are compared as URLs: `file://${process.argv[1]}` is not
++// import.meta.url when the checkout's path has a space, a % or a non-ASCII
++// name in it, and the command then wrote nothing yet still exited 0.
++if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+   import("./docs-index.mjs").then((m) => m.writeAll()).catch((e) => {
+     console.error(e);
+     process.exitCode = 1;
+diff --git a/site/search-index.mjs b/site/search-index.mjs
+index a93574a..d8d5fdb 100644
+--- a/site/search-index.mjs
++++ b/site/search-index.mjs
+@@ -4,6 +4,7 @@
+ // after changing a docs page; a test fails while a committed index differs
+ // from what this builds.
+ import { readFile, readdir } from "node:fs/promises";
++import { pathToFileURL } from "node:url";
+ 
+ const pub = new URL("./public/", import.meta.url);
+ export const LANGS = { en: "docs/", zh: "docs/zh/", ja: "docs/ja/" };
+@@ -76,8 +77,11 @@ export async function build() {
+ // run as a script, it writes every file built from the docs (docs-index.mjs).
+ // Not awaited at the top: docs-index.mjs imports this module back, and an
+ // import of it waits for this one to finish, which a top-level await of
+-// that import never lets it do (node exits 13 with nothing written, #7065)
+-if (import.meta.url === `file://${process.argv[1]}`) {
++// that import never lets it do (node exits 13 with nothing written, #7065).
++// The two sides are compared as URLs: `file://${process.argv[1]}` is not
++// import.meta.url when the checkout's path has a space, a % or a non-ASCII
++// name in it, and the command then wrote nothing yet still exited 0.
++if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+   import("./docs-index.mjs").then((m) => m.writeAll()).catch((e) => {
+     console.error(e);
+     process.exitCode = 1;

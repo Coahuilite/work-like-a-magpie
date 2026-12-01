@@ -1,0 +1,37 @@
+{
+  "client": "Codex Desktop/0.172.0 (Windows 10.0.19045; x86_64) dumb (magpie_local_replay; 1)",
+  "source": "installed-plugin",
+  "skills": [
+    {
+      "name": "work-like-a-magpie:build-regression-gate",
+      "enabled": true,
+      "pluginId": "work-like-a-magpie@magpie-local",
+      "path": "$TEST_CODEX_HOME/plugins/cache/magpie-local/work-like-a-magpie/0.1.0/skills/build-regression-gate/SKILL.md"
+    },
+    {
+      "name": "work-like-a-magpie:curate-project-memory",
+      "enabled": true,
+      "pluginId": "work-like-a-magpie@magpie-local",
+      "path": "$TEST_CODEX_HOME/plugins/cache/magpie-local/work-like-a-magpie/0.1.0/skills/curate-project-memory/SKILL.md"
+    },
+    {
+      "name": "work-like-a-magpie:scope-change",
+      "enabled": true,
+      "pluginId": "work-like-a-magpie@magpie-local",
+      "path": "$TEST_CODEX_HOME/plugins/cache/magpie-local/work-like-a-magpie/0.1.0/skills/scope-change/SKILL.md"
+    },
+    {
+      "name": "work-like-a-magpie:trace-subsystem",
+      "enabled": true,
+      "pluginId": "work-like-a-magpie@magpie-local",
+      "path": "$TEST_CODEX_HOME/plugins/cache/magpie-local/work-like-a-magpie/0.1.0/skills/trace-subsystem/SKILL.md"
+    },
+    {
+      "name": "work-like-a-magpie:verify-change",
+      "enabled": true,
+      "pluginId": "work-like-a-magpie@magpie-local",
+      "path": "$TEST_CODEX_HOME/plugins/cache/magpie-local/work-like-a-magpie/0.1.0/skills/verify-change/SKILL.md"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,13 @@
+--- a/subject.py
++++ b/subject.py
+@@ -5,8 +5,8 @@
+ 
+ def update_settings(previous, patch):
+     result = dict(previous)
+-    items = patch.get("items", [])
+-    result["items"] = list(dict.fromkeys(items))
++    if "items" in patch:
++        result["items"] = list(dict.fromkeys(patch["items"]))
+     if "label" in patch:
+         result["label"] = patch["label"].strip()
+     return result

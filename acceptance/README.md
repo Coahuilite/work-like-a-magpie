@@ -1,0 +1,99 @@
+# 本地签收 · work-like-a-magpie
+
+## 0.2.2 · 技能格式与插件格式分开验收
+
+**Agent Skills。** 依[技能规范](https://agentskills.io/specification)，用上游 [`skills-ref` 0.1.0（固定提交）](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref)逐一运行 `validate`，五项均通过。0.2.1 的 `scope-change` 前言原本也通过，但单独复制时，指向兄弟技能的文档链接失效，包检查退出 1。0.2.2 的定界步骤直接要求指出受影响的项目契约，完整的[文档更新条件](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md#哪些变化要同步更新文档)仍只维护一处。将新版 `scope-change`、`trace-subsystem` 各放进不含兄弟技能的目录后，两者均通过；后者的相对链接实际打开了包含“交付”和“实收”的交接记录。
+
+**Agent Plugins。** 源码包和本地安装副本的 `plugin.json` 均通过 [AP 1.0.0 官方 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)；包路径解析后均在根内，从 `skills/` 的直接子目录找到五个 `SKILL.md`。按[复验步骤](REPLAY.md#根清单与技能格式)在临时副本重做原有反例：删清单的 `name`，清单检查退出 1；保留清单、删技能的 `description`，上游技能检查退出 1。两次均报出对应字段，原件离线重跑退出 0。
+
+**宿主发现另计。** 在临时 Codex 目录安装后，[客户端实际列出了五项已启用技能](receipts/codex-skills-0.2.2.json)，路径均来自 0.2.2 缓存。本次验的是格式、独立引用和本地发现；历史任务的行为证据见下面各版回执。宿主拒绝了递归清理，本次副本和校验器缓存在本机的 `%TEMP%\magpie-standards-42e2f6ea79`。
+
+## 0.2.1 · 按项目版本判定冲突
+
+可复走的入口：[给接手人的 C1 来件](history/C1-task.md) · [实际接手及文档取舍](receipts/catalog.md#c1-版本冲突接手) · [准备不含后来提交的检出](REPLAY.md#c1-只给修前仓库和一条旧交接)。
+
+同一份坏数据给了两种不同结论：干净 Codex 查到 R1，实跑产品退出 2，驳回“回落到普通账号”的旧便笺；再查到 G1，实跑交付预检却退出 0，判为实现漂移。它没有用旧聊天、个人记忆或维护者提示，也没有把“以后只提醒”的提议当成批准。到这里是只读定位与复现，不含修复；OMP 补充派单未得到可核实的答卷。
+
+本版沿用原来的定界、漂移裁决和隐私边界，补的是[按问题选来源、什么变化才更新文档](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md#按问题找出处)。本地试装时，包清单通过 AP 1.0.0 schema，五项都通过前言校验并[由 Codex 启用](receipts/codex-skills-0.2.1.json)。可确定生成的索引继续用项目已有生成器与陈旧检查；[H1 的既有回执](history/H1/receipt.md)区分了产物是否同步、搜索消费者能否查到内容。
+
+要用 `git show` 看 C1 中为什么这样定，读取随项目的 [Catalog Desk 历史](fixtures/catalog.bundle)。AP 根目录本身没有 Git 历史；样例提交不是 AP 的发布提交。
+
+## 0.2.0 · 历史任务接手与证据披露
+
+**同一份修前仓库，两份不同程度的接手证据。** 干净 Codex 独立完成了修复、撤回和恢复；普通 OMP 会话独立修好了同一故障，但撤回时换了判据，且自报触发了一次授权范围外的工具链下载。两者的产品判断都没有用到维护者提示。第六项仍是研究。
+
+### 检查一：只有任务和仓库，能走多远？
+
+[给执行者的 H1 来件](history/H1-task.md)不含答案；[两份实收与独立观察](history/H1/receipt.md)属于协调者，不能一并派发。两位接手者各自在冻结的修前仓库找原因和修法，另一位观察者只从候选反推实际行为，封存后才与权威依据比较。Codex 的同两条原断言走出 **红 → 绿 → 撤修复红 → 恢复绿**；OMP 自行交回了修前红、修后绿，后两格由协调者另用[同一公开输入](receipts/history-replay.json)补证。两位接手者都没有用到私人样本，也无须请维护者裁决产品意图。
+
+这次测验起自 Magpie 的[真实历史故障](https://github.com/yetone/magpie/commit/46e0fe391decf908a580993aed069d13732a01f8)；在独立检出里遮住未来答案是[本 AP 新增的测法](../research/07-handoff-and-disclosure.md)。下次直接填[这七行](../plugins/work-like-a-magpie/skills/trace-subsystem/references/handoff.md)，分别记发了什么、谁实际做到了什么。没有同断言证据不算完成；没有技术断网，也不能仅凭一句“离线”给执行环境签收。
+
+### 检查二：Git 留什么，哪些材料能公开？
+
+[候选提交正文与差异](history/H1/candidate.patch)保存触发条件、版本、理由、原断言及未测范围；[修前快照](fixtures/H1-base.zip)与[公开复验包](H1-public-replay.zip)足以离线重做此次 Node 验证。对照而言，Magpie 私人语料的阈值取舍只能依据公开汇总审查。两类证据不混算。
+
+[出口逐项回执](receipts/privacy-outlets.md)列出 Git、issue/PR、测试输出、CI、截图及录像分别会披露什么。实际接线的是本地 H1 附件导出：回执内的虚构密钥、补丁内的虚构 Bearer 凭据各自使最外层退出 1，未生成附件；替换后退出 0，读回五个获准文件。没有上传或运行云端 CI。
+
+### 这五项技能如何过验
+
+0.2.0 根清单通过 AP 1.0.0 官方 Schema，五份技能通过 Codex 技能格式校验；在全新的本地 Codex 目录试装后，[发现回执](receipts/codex-skills-0.2.0.json)显示五项启用，随包交接记录也可直接打开。[复走命令](REPLAY.md)分别覆盖试装、无答案的派单和知晓答案后的离线复验。
+
+| 技能 | 新增工作在何处得到检验 |
+|---|---|
+| 立项与规格界定 | [H1 来件](history/H1-task.md)给出可见症状、固定版本、已授权实施及邻近行为；新的产品意图（如只读检查选项）由[观察回执](history/H1/receipt.md)交还维护者。 |
+| 子系统导航与接手 | 两人只靠修前仓库均追到生成器与已提交索引；[实收](history/H1/receipt.md)标出各自止点与首次补证，不以写出文档代替接手。 |
+| 变更与独立验证 | 第三会话反推出三条 CLI 及仅导入不写盘的行为；两位接手者各自的验证与[协调者再测](receipts/history-replay.json)分列。 |
+| Git 记忆与 lessons | [实际 Git 提交](history/H1/candidate.patch)可单独阅读；OMP 撤回时改用文件存在性，因而把“同一内容断言”写回验证技能；越界拉取也已写回接手边界。 |
+| 回归与机械门禁 | 复用上游已有断言；披露风险在[本地附件导出](receipts/privacy-outlets.md)这条真实出口用两种虚构凭据实测。 |
+
+## 首版 0.1.0：五项基础行为、两种权威规格
+
+以下为 0.1.0 的原始签收：Codex 0.172.0 从本地插件登记了五项技能，五项均用隔离工单产生了可核对的输出。同一个 CLI 成功响应里，标签符合契约、列表却违反契约；同一份损坏的数据，旧发行命令放行、新接线拒绝。
+
+执行日期：2026-12-01（香港）。[包文件树和使用入口](../README.md) · [可复现命令](REPLAY.md)
+
+### 包格式
+
+| 对象 | 实际检查 | 结果 |
+|---|---|---|
+| 根 `plugin.json` | pwsh 7.6.9，`Test-Json` 读取 [AP 1.0.0 官方 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（Draft 2020-12） | 原件为 True；在临时副本删 `name`，`-ErrorAction Stop` 退出 1，诊断 `Required properties ["name"] are not present at ''`。 |
+| 五个 `skills/<name>/SKILL.md` | Codex 随附 `quick_validate.py`；Python 3.14.1 / PyYAML 6.0.3。另解析 YAML 并与直接子目录名、非空描述、解析后路径逐一比对 | 五项各退出 0，目录名与前言一致、文件均在插件内。删去临时 scope-change 的 `description` 后退出 1：`Missing 'description' in frontmatter`。未运行未安装的 `skills-ref`。 |
+| OpenSpec 样例 | OpenSpec 2.2.0：`openspec validate --all --strict --no-interactive --json` | 已接受的 `settings` 和变更 `retire-preview` 均 valid、退出 0。这是资料的结构结果；行为结果见下文。 |
+
+### Codex 发现与调用
+
+- **插件发现。** 空的临时 `CODEX_HOME` 和只含包及本地 marketplace 的样例目录。Codex CLI 0.172.0 的 `plugin marketplace add`、`plugin add`、`plugin list` 均退出 0；登记的 `work-like-a-magpie@magpie-local` 为 installed/enabled。新 App Server 的 [`skills/list` 回执](receipts/codex-skills.json)包含五个带插件前缀的启用项，均来自 0.1.0 的安装缓存，没有第六项。
+- **显式模型调用。** 空目录没有账号登录。已登录的 Codex 在新进程中用 `skills/extraRoots/set` 读取**同一次安装的技能目录**，通过 `turn/start` 的 `type: skill` 输入选中 skill。两种规格各一个独立 R17 会话；漂移评审分授权前后两次。[选择、turn ID 与回答](receipts/codex-turns.md)。这种调用按进程附加路径，名字不带插件前缀；它没有把插件安装进个人配置。
+- **原入口实操。** 两个不继承构建会话的 Codex 原生评估席按安装缓存中的技能独立工作。观察席只收到 v0 的程序与观察说明；目录项目评估席按三个独立工单分别使用导航、记忆、门禁。它们的运行证据见下两节。
+
+另一次 `codex exec` 尝试只给文字技能名，在只读策略下被拒绝启动 shell，返回“无法核对”，不计作成功。显式 skill 输入与随件材料让成功回合不依赖 shell。**同一个已登录测试配置中、从 marketplace 插件名一直调用到模型完成**的端到端路径未单独签收；桌面插件选择器也未点验。
+
+### 五项行为与权限
+
+| 技能 | 工单结果与判定依据 |
+|---|---|
+| **scope-change** | [自有契约](fixtures/settings/project/R17.md)与 [OpenSpec](fixtures/settings/open/R17.md)各自独立定界：S1 的省略保留与显式清空同时生效，S2 的标签修剪不变；D3 已批准但还未写回主规格。两次都拒绝把默认清空、按条目收费当作本轮授权。自有规格样例没有 OpenSpec 目录。 |
+| **trace-subsystem** | `case-base`：从 R1 与真实账号入口追到 `desk → app/local.cjs`、`roam → providers/community.cjs`，并从数据文件反查到要求与验证命令。可搜到的 `archive/catalog.cjs` 不在分派链；只签本地适配器。[双向导航](receipts/catalog.md) |
+| **verify-change** | [盲观察原始记录](receipts/blind-v0.md)先封存，之后才对照权威侧。对 S1、S2、S3、D3/D4 的处置见下表；修后材料来自协调者另做的受控重放，与盲观察分列。 |
+| **curate-project-memory** | 在受控 Git 历史的干净克隆中，G1 可经 D17 追到 I17、坏输入和修复差异。`?? START-local.md` 及无版本关联的本机附件只能作线索。规则晋升来自维护者决定，未把一次事故当成跨仓阈值。[Git 记忆回放](receipts/catalog.md) |
+| **build-regression-gate** | 同一坏 JSON：旧预检退出 0；候选预检退出 2 并点名 `data/community.json`；只绕过候选接线又退出 0。含合法 `,}` 和空格的名称通过；恢复后读到两个正确目录，退出 0。[命令、逐次耗时与盲区](receipts/catalog.md) |
+
+### 漂移裁决：分别对照基线和获批目标
+
+下面的两个项目载体使用相同版本、相同输入与独立的[权威资料](../research/cases/authority.md)。[实跑回执](receipts/settings-cli.jsonl)保留两种布局的原始输入、stdout、stderr 与退出码。裁决是对行为的判断，不是对退出码的复述。
+
+| 观察与条件 | 相对基线 | 相对获批目标／处置 |
+|---|---|---|
+| 旧列表 `["A"]`，只改带空格的标签；v0 返回空列表，标签为 `hi` | 列表违反 S1；标签符合 S2 | R17 未改变 S1。**修实现**：隔离副本只在显式提供 items 时替换，原调用读回 `["A"]`。**修表述**：二级导航所说的保留首尾空白应按 S2 勘误，程序的标签处理不改。 |
+| 显式传 `items: []` | 符合 S1：清空 | 修前、修后均为空列表；签收这个相邻行为。 |
+| `["B","B","A"]` 返回 `["B","A"]` | S1 未规定重复值 | 第一次只记观察，**未定**；第二次才交 D4，负责人授权把“保留首次、移除后续重复”**纳入规格**。这台 Python CLI 的样本符合新目标，尚不能签收所有客户端。 |
+| 普通旧对象没有 `previewResult`，请求预览也没返回该键 | 相对主规格 S3 有差异 | 没有 D3 时不能删条款；取得 D3 和客户端迁移完成、无剩余兼容期的证据后，样本符合新目标。**移除的是已过时的 S3 条款**，按项目授权准备修订，不自动归档。 |
+| 追加补测：旧对象**已有** `previewResult:"cached"`，相同请求仍返回它 | 仅观察到旧值透传，不能据此证明执行了预览 | 对明确要求响应不含该键的 D3 目标，这个输入失败。于是只能签收普通旧对象的退役效果；S1 修正不消除这个反例。真实项目是否接收这类历史对象，要从其输入契约和迁移证据判断。 |
+
+已知 v0 缺陷仍保留在交接样例；[S1 修正补丁](fixtures/settings/keep-omitted-items.patch)仅供临时副本重放。观察者另测了非法 JSON 和 `items:null` 的错误退出，未从异常推导新的产品承诺。
+
+### 研究边界与保留的历史
+
+维护者本地留存的跨仓实地调研原始报告（仅留本机，不随公开仓库分发）用于检查推断边界，本次没有运行游戏、历史 DLL 或实机。US #2 的“已落盘”不能为满足延迟目标偷换成“已入队”；FL #3 的快拖缺同条件宿主对照，只签调查。这里的 Git 样例只证明本地检查能挡住该受控事故。云端 CI、分支保护、其他 AP 客户端、不共享管理区的真实项目、模型成本与维护者时间均未验。
+
+首版建包时比对了工作区原有六份资料和交接副本，沿用了四份同文原件，并补齐当时的六项研究与建包决定。原有[候选载体比较](../research/06-research.md#哪些工作值得做成软件)保留在迁移研究中；主题入口见[研究索引](../research/README.md)。目标工作区原先没有 Git 仓库；历史回放在隔离克隆中完成。

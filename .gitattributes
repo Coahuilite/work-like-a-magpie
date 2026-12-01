@@ -1,0 +1,3 @@
+# H1 按原字节导出附件；两份候选补丁须能直接应用到 ZIP 里的修前源码。
+/acceptance/history/H1/* -text
+/acceptance/history/omp-candidate.patch -text

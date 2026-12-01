@@ -1,0 +1,11 @@
+{
+  "name": "magpie-local",
+  "plugins": [
+    {
+      "name": "work-like-a-magpie",
+      "source": { "source": "local", "path": "./plugins/work-like-a-magpie" },
+      "policy": { "installation": "AVAILABLE" },
+      "category": "Productivity"
+    }
+  ]
+}

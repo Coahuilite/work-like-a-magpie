@@ -1,0 +1,127 @@
+{
+  "runner": "coordinator, after candidates were frozen",
+  "platform": "Windows, Node v24.12.0",
+  "base": "46464a5772a2566527efb393a4cd28ef7de7c056",
+  "phases": [
+    {
+      "input": "synth-before-redaction",
+      "candidate": "Codex",
+      "stage": "old",
+      "generatorExit": 0,
+      "englishPages": 1,
+      "testExit": 1,
+      "assertions": [
+        "not ok 1 - search: each committed index is current and holds every docs page",
+        "not ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "synth-before-redaction",
+      "candidate": "Codex",
+      "stage": "candidate",
+      "generatorExit": 0,
+      "englishPages": 126,
+      "testExit": 0,
+      "assertions": [
+        "ok 1 - search: each committed index is current and holds every docs page",
+        "ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "Codex",
+      "stage": "old",
+      "generatorExit": 0,
+      "englishPages": 1,
+      "testExit": 1,
+      "assertions": [
+        "not ok 1 - search: each committed index is current and holds every docs page",
+        "not ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "Codex",
+      "stage": "candidate",
+      "generatorExit": 0,
+      "englishPages": 126,
+      "testExit": 0,
+      "assertions": [
+        "ok 1 - search: each committed index is current and holds every docs page",
+        "ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "Codex",
+      "stage": "withdrawn",
+      "generatorExit": 0,
+      "englishPages": 1,
+      "testExit": 1,
+      "assertions": [
+        "not ok 1 - search: each committed index is current and holds every docs page",
+        "not ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "Codex",
+      "stage": "restored",
+      "generatorExit": 0,
+      "englishPages": 126,
+      "testExit": 0,
+      "assertions": [
+        "ok 1 - search: each committed index is current and holds every docs page",
+        "ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "OMP",
+      "stage": "old",
+      "generatorExit": 0,
+      "englishPages": 1,
+      "testExit": 1,
+      "assertions": [
+        "not ok 1 - search: each committed index is current and holds every docs page",
+        "not ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "OMP",
+      "stage": "candidate",
+      "generatorExit": 0,
+      "englishPages": 126,
+      "testExit": 0,
+      "assertions": [
+        "ok 1 - search: each committed index is current and holds every docs page",
+        "ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "OMP",
+      "stage": "withdrawn",
+      "generatorExit": 0,
+      "englishPages": 1,
+      "testExit": 1,
+      "assertions": [
+        "not ok 1 - search: each committed index is current and holds every docs page",
+        "not ok 2 - search: the new Download source section is found in each language"
+      ]
+    },
+    {
+      "input": "public/stale-en.json",
+      "candidate": "OMP",
+      "stage": "restored",
+      "generatorExit": 0,
+      "englishPages": 126,
+      "testExit": 0,
+      "assertions": [
+        "ok 1 - search: each committed index is current and holds every docs page",
+        "ok 2 - search: the new Download source section is found in each language"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# 根目录的一次性交接件；随技能交付的交接模板仍入库。
+/HANDOFF-*.md
+
+# 本机验收目录、隔离的宿主配置和依赖缓存。
+/.private/
+/.tmp/
+/codex-home/
+/.codex-home/
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+
+# 本地环境变量和凭据；供复验的公开示例可单独保留。
+.env
+.env.*
+!.env.example

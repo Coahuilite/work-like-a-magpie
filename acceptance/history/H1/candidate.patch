@@ -1,0 +1,85 @@
+From ea8963dfd6362129b6d8f4ff404d54f32080824a Mon Sep 17 00:00:00 2001
+From: AP Handoff Replay <replay@example.invalid>
+Date: Tue, 1 Dec 2026 12:42:04 +0800
+Subject: [PATCH] site: run documentation index generators from a checkout with
+ spaces
+
+H1: a site maintainer reports a successful refresh, but English search
+still reads the stale index. Base 46464a5772a2566527efb393a4cd28ef7de7c056.
+This is the independent Codex replay candidate, not the upstream fix.
+
+Keep the three existing documentation generation entry points and their
+import-only behavior. Compare native paths so URL escaping and Windows
+drive syntax don't silently suppress the CLI's writeAll call.
+
+Windows, Node v24.12.0, site/ in a checkout with a space: seed the
+English search index with [], then run node search-index.mjs. The CLI
+exits 0 in all four phases. The existing committed-index equality and
+Download source search assertions fail on base, pass here, fail when
+only the candidate is removed, and pass when restored. Page count: 0,
+126, 0, 126. Importing the modules did not write the seeded outputs.
+
+Not covered: other operating systems, production deployment, all CLI
+entry points or link-path equivalence. One Windows copy-fixture check
+fails on ENOENT before starting the product; that is not the H1 red.
+
+diff --git a/site/docs-index.mjs b/site/docs-index.mjs
+index b214be5..b9ace0e 100644
+--- a/site/docs-index.mjs
++++ b/site/docs-index.mjs
+@@ -8,6 +8,7 @@
+ // stale (five times on main from 11-13 to 11-17).
+ import { createHash } from "node:crypto";
+ import { readFile, readdir, writeFile } from "node:fs/promises";
++import { fileURLToPath } from "node:url";
+ import { build as llmsFull } from "./llms-full.mjs";
+ import { build as searchIndex } from "./search-index.mjs";
+ 
+@@ -36,4 +37,4 @@ export async function writeAll() {
+   await writeFile(SUMS, await sums());
+ }
+ 
+-if (import.meta.url === `file://${process.argv[1]}`) await writeAll();
++if (fileURLToPath(import.meta.url) === process.argv[1]) await writeAll();
+diff --git a/site/llms-full.mjs b/site/llms-full.mjs
+index 56d1ef5..f04650a 100644
+--- a/site/llms-full.mjs
++++ b/site/llms-full.mjs
+@@ -3,6 +3,7 @@
+ // Run `node llms-full.mjs` after changing a docs page; a test fails while
+ // the committed file differs from what this builds.
+ import { readFile, readdir } from "node:fs/promises";
++import { fileURLToPath } from "node:url";
+ 
+ const pub = new URL("./public/", import.meta.url);
+ 
+@@ -86,7 +87,7 @@ export async function build() {
+ // Not awaited at the top: docs-index.mjs imports this module back, and an
+ // import of it waits for this one to finish, which a top-level await of
+ // that import never lets it do (node exits 13 with nothing written, #7065)
+-if (import.meta.url === `file://${process.argv[1]}`) {
++if (fileURLToPath(import.meta.url) === process.argv[1]) {
+   import("./docs-index.mjs").then((m) => m.writeAll()).catch((e) => {
+     console.error(e);
+     process.exitCode = 1;
+diff --git a/site/search-index.mjs b/site/search-index.mjs
+index a93574a..8ac3e21 100644
+--- a/site/search-index.mjs
++++ b/site/search-index.mjs
+@@ -4,6 +4,7 @@
+ // after changing a docs page; a test fails while a committed index differs
+ // from what this builds.
+ import { readFile, readdir } from "node:fs/promises";
++import { fileURLToPath } from "node:url";
+ 
+ const pub = new URL("./public/", import.meta.url);
+ export const LANGS = { en: "docs/", zh: "docs/zh/", ja: "docs/ja/" };
+@@ -77,7 +78,7 @@ export async function build() {
+ // Not awaited at the top: docs-index.mjs imports this module back, and an
+ // import of it waits for this one to finish, which a top-level await of
+ // that import never lets it do (node exits 13 with nothing written, #7065)
+-if (import.meta.url === `file://${process.argv[1]}`) {
++if (fileURLToPath(import.meta.url) === process.argv[1]) {
+   import("./docs-index.mjs").then((m) => m.writeAll()).catch((e) => {
+     console.error(e);
+     process.exitCode = 1;
