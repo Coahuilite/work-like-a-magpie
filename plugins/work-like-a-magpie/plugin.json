@@ -3,6 +3,13 @@
   "name": "work-like-a-magpie",
   "version": "0.4.0",
   "description": "Six standalone engineering skills for repository memory, clear autonomy boundaries, end-to-end subsystem tracing, falsifiable verification, mechanical regression gates, and transactional spec-delta merge gating.",
+  "author": {
+    "name": "Fe",
+    "url": "https://github.com/Coahuilite"
+  },
+  "homepage": "https://github.com/Coahuilite/work-like-a-magpie",
+  "repository": "https://github.com/Coahuilite/work-like-a-magpie",
+  "license": "MIT",
   "keywords": [
     "agent-skills",
     "engineering-workflow",

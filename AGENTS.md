@@ -12,6 +12,7 @@
 | [research/README.md](research/README.md) | 设计依据、Magpie 原案例与研究边界 | [低成本 loop 与自驱动](research/06-research.md) 仍仅作研究，未获批不进插件。 |
 | [acceptance/README.md](acceptance/README.md) | 各版本本地签收回执与验收边界 | 旧版本回执只代表当时文件；不得改写历史结论或拿旧回执背书改动后的新文件。 |
 | [acceptance/REPLAY.md](acceptance/REPLAY.md) | 纯 Node.js 格式校验、隔离试装与历史回放命令 | 改动验证入口时同步更新，不留本机绝对或临时路径。 |
+| [LESSONS.md](LESSONS.md) | 本仓真实工程教训（事件驱动，晋升即收缩） | 仅记已违反本仓既有承诺的真实事故；未获裁决的提议不得写入。 |
 | [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) | 英文与中文人类入口及完整包文件树 | 增删包内文件时**同一提交**同步两份入口的目录树。 |
 
 ## 受控双语规范用语与拓扑标准（三层落地）

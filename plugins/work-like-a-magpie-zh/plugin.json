@@ -3,6 +3,13 @@
   "name": "work-like-a-magpie-zh",
   "version": "0.4.0",
   "description": "将仓库自记忆、分层自治、整链追踪、可证伪验收、机械门禁与规格增量合入闸门封装为六项可独立调用的工程技能（中文版）。",
+  "author": {
+    "name": "Fe",
+    "url": "https://github.com/Coahuilite"
+  },
+  "homepage": "https://github.com/Coahuilite/work-like-a-magpie",
+  "repository": "https://github.com/Coahuilite/work-like-a-magpie",
+  "license": "MIT",
   "keywords": [
     "agent-skills",
     "engineering-workflow",

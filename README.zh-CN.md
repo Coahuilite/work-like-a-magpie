@@ -1,46 +1,119 @@
 # Work like a Magpie（中文说明）
 
-[English README (README.md)](README.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
+[![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-“只改了标签，旧列表却没了。”遇到这类工单时，用 **scope-change** 分清现行承诺与待拍板取舍，用 **trace-subsystem** 沿真实入口追到生效组件、同族分支与下游派生物，用 **verify-change** 走真实入口实跑并反手破坏验证常规修复，用 **curate-project-memory** 沉淀仓库自记忆与提交记录，用 **build-regression-gate** 把可稳定判定的事故锁进改动者常跑的机械门禁，并在将已批规格增量合并回权威主规格前，用 **gate-spec-merge** 执行双向盲态合入闸门（`Spec₀ + ΔSpec → 实现 → 盲观察 ΔObs → 双向集合对账 → HOLD / READY / MERGED`）。
+[English README (README.md)](README.md) · **中文说明**
 
-本项目将 [yetone/magpie](https://github.com/yetone/magpie) 的工程纪律封装为**六项可独立调用的技能**：技能严格遵循 [Agent Skills 规范](https://agentskills.io/specification)、三层渐进式披露与受控中英规范用语（`必须/不得/宜/不宜/可` ↔ `MUST/MUST NOT/SHOULD/SHOULD NOT/MAY`），插件按 [Agent Plugins 1.0.0](https://agent-plugins.org/specification) 组包，提供两套完全对称的独立语言包：
+> “只改了标签，旧列表却没了。”
 
-- **英文主包**：[plugins/work-like-a-magpie/](plugins/work-like-a-magpie/)（`work-like-a-magpie`）
-- **中文平行包**：[plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/)（`work-like-a-magpie-zh`）
+**Work like a Magpie** 将 [yetone/magpie](https://github.com/yetone/magpie) 在高强度工程实战中沉淀下来的纪律，封装为**六项可独立调用、零 MCP 依赖的 Agent Skills**，并按 [Agent Plugins 1.0.0](https://agent-plugins.org/specification) 标准提供结构与语义逐条等价的**英文主包**与**中文平行包**。目标是用仓内自记忆、明确停手红线、可证伪的反手破坏验收、机械回归门禁与端到端规格合入闸门，把维护者从重复的 accept/deny 消耗中解放出来。
 
-使用 Node.js 24+ 即可零外部依赖离线复验双包格式、对称性、marketplace、规范用语、锚点、一层参考深度与脚本自测：
+---
 
+## 工作流与 `<= 3` 主会话拓扑（技能不等于常驻 Agent）
+
+日常工程全部在 **1 个主会话**内按需触发对应技能；仅在将已批规格增量合并回权威主规格时启用 **`gate-spec-merge`**，默认 **2 会话**（`主会话` + `1 个一次性盲观察会话`）、硬上限 **3 会话**（`协调/对账会话` + `实现会话` + `1 个一次性盲观察会话`），防止多 Agent 膨胀内耗：
+
+```mermaid
+flowchart LR
+    subgraph Daily["日常工程（1 个主会话）"]
+        direction LR
+        S1["scope-change<br/>定界与停手红线"] --> S2["trace-subsystem<br/>真实链路与同族扫漏"]
+        S2 --> S3["verify-change<br/>实跑与反手破坏"]
+        S3 --> S4["curate-project-memory<br/>提交、文档与经验代谢"]
+        S4 --> S5["build-regression-gate<br/>机械门禁与出口防泄露"]
+    end
+
+    subgraph Gate["规格增量合入闸门（默认 2 会话 / 上限 3 会话）"]
+        direction LR
+        G1["主会话<br/>封存 Spec0 + DeltaSpec"] --> G2["实现并剥离<br/>物理盲包快照"]
+        G2 --> G3["1 个一次性盲观察会话<br/>产出 DeltaObs 即退出"]
+        G3 --> G4["主会话<br/>开封双向集合对账"]
+        G4 --> G5["HOLD / READY / MERGED<br/>归档须另获授权"]
+    end
+
+    S3 -. "涉及权威规格变更" .-> G1
+```
+
+---
+
+## 六项独立技能
+
+六项技能默认兼容项目自有契约、ADR 与工单，并在目标仓库已采用 OpenSpec 时条件兼容；**不依赖任何外部记忆服务或 MCP**：
+
+| 眼前的问题 | 技能入口（中文 / EN） | 会拿到什么 |
+|---|---|---|
+| 这个工单/PR 哪部分获准实施，哪部分待拍板？ | [scope-change](plugins/work-like-a-magpie-zh/skills/scope-change/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/scope-change/SKILL.md) | 现行条款与独立书面批准分列、相邻不变量、披露与本地观察人边界、停手选项 |
+| 请求到底走哪段生效代码，还有哪些同族分支与派生物？ | [trace-subsystem](plugins/work-like-a-magpie-zh/skills/trace-subsystem/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/trace-subsystem/SKILL.md) | 隔离优先分流、带证据多对多全链路、同族与下游清点、双向路标及并发/续办纪律 |
+| 常规修复真的成立，还是实现与测试一起错过了真问题？ | [verify-change](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) | 真实入口实测、基线与目标双比较、反手破坏证据、试合并双 SHA 与角色分离回执 |
+| 这次改动要不要同步文档，教训如何沉淀而不腐烂？ | [curate-project-memory](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) | 单一真相源定位、事件驱动晋升与留出处收缩、全量差异与未跟踪树审计及收发分离交接槽 |
+| 怎么让可复现的错误下次在常用命令里被机械拦住？ | [build-regression-gate](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) | 尊重仓规的机械门禁或发布前出口防泄露闸门，及好例/坏例/绕过（唯一或双生守卫）/恢复四组回执 |
+| 一批已批规格增量（`ΔSpec`）是否可以归档写入权威主规格（`Spec₀`）？ | [gate-spec-merge](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) | 端到端规格合入闸门：实现前封存 `ΔSpec`、独立盲观察 `ΔObs`、双向集合对账与 `HOLD / READY / MERGED` |
+
+---
+
+## `0.4.0` 的两大工程亮点
+
+### 1. 受控双语规范用语（三层落地，无伪 DSL）
+普通中英互译极易造成执行强度漂移（如英文祈使句 `append` 被软译为 `可记入`、条件祈使 `read` 被软译为 `按需阅读`）。本项目借鉴 ASD-STE100、RFC 2119/8174 与 GB/T 1.1，在每份 `SKILL.md` 顶部写入 1 行规范用语图例，实行“步骤内条件在前祈使句 + 红线闭环 5 槽映射”：
+
+| 英文关键字 | 中文唯一对应 | 语义约束 |
+|---|---|---|
+| `MUST` | `必须` | 硬性义务，不可自行跳过 |
+| `MUST NOT` | `不得` | 硬性禁止红线 |
+| `SHOULD` | `宜` | 无正当理由须遵守的推荐（与标明入出条件的 `默认` 分支严格区分） |
+| `SHOULD NOT` | `不宜` | 无正当理由不得采取的做法 |
+| `MAY` | `可` | **仅表许可**；绝不用于必做步骤，不用于表达“能力（能）” |
+
+在 `0.4.0` 实测的因果反事实对照中（Codex `0.172.0`），仅将 `curate-project-memory` 中的祈使句改回一个字 `可`，模型决策即从 `MUST_APPEND` 翻转为 `OPTIONAL_SKIP`；恢复祈使句与图例后再次钉死为 `MUST_APPEND`（中英共 `10/10` 反事实对照全通过）。
+
+### 2. 零依赖防假绿校验与自举盲审闭环
+- **离线确定性门禁**：`acceptance/check-format.mjs` 仅依赖 Node.js 24+ 内建模块（零 npm 依赖），强制检查双包同时存在（禁止单包退化）、6 项标准 slug、EN/ZH 参考路径对称、`marketplace.json` 一致性、官方 AP 1.0.0 `author` 对象约束、`#fragment` 中英文标题锚点、`references/` 一层深度、零孤儿参考、零内部代号泄露、规范用语图例、作用域化禁用软化词与盲观察回执角色分离守卫。
+- **自身用自身迭代闭环**：`0.4.0` 使用 `gate-spec-merge` 协议完成两轮物理剥离盲审（`before-0.3.0` 对 `after-0.4.0`，剥离 `.git`、规格与文档）。Round 1 盲审真实拦下中文 `gate-spec-merge/SKILL.md` 的双重否定反转与 `build-regression-gate/SKILL.md` 的“可复用”强度软化；全部修补后经 Round 2 复检闭合至 `READY`。完整实跑证据与未测边界见 [acceptance/README.md](acceptance/README.md)。
+
+---
+
+## 快速上手
+
+### 方式一：任意 Coding Agent（零安装直读）
+任何能读取本地文件的会话（Claude Code、Cursor、OpenCode、Antigravity、Codex 等）均可按需直接读取对应技能入口：
+- **英文主包**：`plugins/work-like-a-magpie/skills/<技能名>/SKILL.md`
+- **中文平行包**：`plugins/work-like-a-magpie-zh/skills/<技能名>/SKILL.md`
+
+### 方式二：Codex CLI 本地 Marketplace 安装
+两套语言包均已注册在包外清单 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json)。克隆后执行：
+
+```bash
+git clone https://github.com/Coahuilite/work-like-a-magpie.git
+cd work-like-a-magpie
+codex plugin marketplace add . --json
+codex plugin add work-like-a-magpie@magpie-local --json      # 英文主包
+codex plugin add work-like-a-magpie-zh@magpie-local --json   # 中文平行包
+```
+
+随后可通过 `$work-like-a-magpie-zh:scope-change ...` 或 `$work-like-a-magpie-zh:gate-spec-merge ...` 显式调用。隔离 `CODEX_HOME` 试装步骤见 [acceptance/REPLAY.md](acceptance/REPLAY.md#本地安装与发现)。
+
+### 方式三：Antigravity (`agy`) 严格插件校验
+```bash
+agy plugin validate ./plugins/work-like-a-magpie --strict
+agy plugin validate ./plugins/work-like-a-magpie-zh --strict
+```
+
+### 离线格式与黑盒自测（Node.js 24+，零外部依赖）
 ```bash
 node ./acceptance/check-format.mjs
 node --test ./acceptance/scripts.test.mjs
 ```
 
-## 六项独立技能
+---
 
-六项技能默认兼容项目自有契约/文档，并在目标项目已采用 OpenSpec 时条件兼容，不依赖外部记忆服务或 MCP，且将活跃多会话工作流严格封顶在 `<= 3` 个主会话内：
+## 插件包文件树与仓库地图
 
-| 眼前的问题 | 选择哪项 | 会拿到什么 |
-|---|---|---|
-| 这个工单/PR 哪部分获准实施，哪部分待拍板？ | [scope-change](plugins/work-like-a-magpie-zh/skills/scope-change/SKILL.md) | 现行条款、独立书面批准引用、相邻不变量、披露与本地观察人边界及停手选项 |
-| 请求到底走哪段生效代码，还有哪些同族分支与派生物？ | [trace-subsystem](plugins/work-like-a-magpie-zh/skills/trace-subsystem/SKILL.md) | 隔离优先分流、带证据多对多链路、同族与下游清单、双向路标及并发/续办纪律 |
-| 常规修复真的成立，还是实现与测试一起错过了真问题？ | [verify-change](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) | 真实入口实测、基线与目标双比较、反手破坏证据、试合并双 SHA 与角色分离回执 |
-| 这次改动要不要同步文档，教训如何沉淀而不腐烂？ | [curate-project-memory](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) | 单一真相源定位、事件驱动晋升与留出处收缩、全量差异与未跟踪树审计及收发分离交接槽 |
-| 怎么让可复现的错误下次在常用命令里被机械拦住？ | [build-regression-gate](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) | 尊重仓规的机械门禁或发布前出口防泄露闸门，及好例/坏例/绕过（唯一或双生守卫）/恢复四组回执 |
-| 一批已批规格增量（`ΔSpec`）是否满足条件，可以归档写入权威主规格（`Spec₀`）？ | [gate-spec-merge](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) | 端到端规格增量合入闸门：实现前封存 `ΔSpec`、独立盲观察 `ΔObs`、双向集合差对账与 `HOLD / READY / MERGED` 裁决（`<= 3` 主会话上限） |
-
-## 在普通会话或 Codex 中使用
-
-任何能读仓库的会话都可以直接按对应 `SKILL.md` 执行（仅在命中显式条件时打开 `references/*.md`）。
-
-在 Codex 中做隔离试装见 [acceptance/REPLAY.md](acceptance/REPLAY.md#本地安装与发现)。两套语言包均已在包外的 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) 注册：
-
-- 英文主包：`work-like-a-magpie@magpie-local`（例如 `$work-like-a-magpie:scope-change ...`）
-- 中文包：`work-like-a-magpie-zh@magpie-local`（例如 `$work-like-a-magpie-zh:scope-change ...`）
-
-## 插件包文件树
-
-`plugins/work-like-a-magpie/`（英文主包）与 `plugins/work-like-a-magpie-zh/`（中文包）保持完全一致的 18 文件结构：
+`plugins/work-like-a-magpie/`（英文主包）与 `plugins/work-like-a-magpie-zh/`（中文平行包）保持完全一致的 18 文件结构：
 
 ```text
 work-like-a-magpie-zh/  （与英文主包 work-like-a-magpie/ 同构）
@@ -77,4 +150,17 @@ work-like-a-magpie-zh/  （与英文主包 work-like-a-magpie/ 同构）
             └── delta-reconciliation.md
 ```
 
-设计依据与 Magpie 原始案例见 [research/README.md](research/README.md)；各版本本地签收回执与边界见 [acceptance/README.md](acceptance/README.md) 与 [acceptance/REPLAY.md](acceptance/REPLAY.md)。[低成本 loop 与自驱动](research/06-research.md)仍保留在研究中，未加入插件包。
+| 目录 / 文件 | 负责什么 |
+|---|---|
+| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) 与 [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | 可交付的英文与中文 Agent Plugins 1.0.0 插件包（各 18 文件） |
+| [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) | 包外的 Codex 本地目录清单 |
+| [AGENTS.md](AGENTS.md) 与 [LESSONS.md](LESSONS.md) | 仓内写作规范（受控双语、自治边界）与事件驱动工程教训 |
+| [acceptance/README.md](acceptance/README.md) 与 [acceptance/REPLAY.md](acceptance/REPLAY.md) | 各版本本地签收回执、复走命令与零依赖 Node 测试套件 |
+| [research/README.md](research/README.md) | 设计依据与 Magpie 原案例（[低成本 loop 与自驱动](research/06-research.md)仍保留研究，未入插件） |
+
+---
+
+## 致谢与协议
+
+- **工程纪律启发自**：[yetone/magpie](https://github.com/yetone/magpie) 的公开工程实践、PR 评审与项目记忆机制。
+- **开源协议**：[MIT](LICENSE) © 2026 [Fe (Coahuilite)](https://github.com/Coahuilite)。
