@@ -14,7 +14,7 @@
 
 ## 实跑：检查最终要装进 ZIP 的内容
 
-[导出命令](../export-replay.py)只接收 `README.md`、`stale-en.json`、`candidate.patch`、`receipt.md`、`LICENSE-upstream.txt` 五个本地 UTF-8 普通文件。先检查内容，再把**同一份字节**写入新附件；不覆盖已存在的附件。试验在临时合成用户目录执行，没有给子进程传递真实凭据。
+导出命令（0.2.0 时为 `export-replay.py`，0.3.0 已等价迁至 [export-replay.mjs](../export-replay.mjs)）只接收 `README.md`、`stale-en.json`、`candidate.patch`、`receipt.md`、`LICENSE-upstream.txt` 五个本地 UTF-8 普通文件。先检查内容，再把**同一份字节**写入新附件；不覆盖已存在的附件。试验在临时合成用户目录执行，没有给子进程传递真实凭据。
 
 | 放入候选目录的内容 | 最外层结果 | 收件方实际可见 |
 |---|---|---|

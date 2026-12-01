@@ -1,28 +1,49 @@
 ---
 name: trace-subsystem
-description: 新接手子系统、怀疑改错仓库或同一功能按状态分流时，从真实调用者追到生效实现、权威规格和验证入口，交付可双向查找的导航。
+description: Trace a real user action through routing state to the active implementation, sibling branches, downstream derived artifacts, and verification entry points when onboarding to a subsystem, suspecting the wrong code path, or debugging multi-state routing. Delivers bidirectional navigation or an interrupted handoff note. Do not use to override product scope decisions or perform final release sign-off.
 ---
 
-# 找到这一次请求真正走的路
+# Find the Path This Request Actually Takes
 
-先固定用户动作、版本、输入以及能改变路由的状态（如迁移、宿主选择或已保存配置）。从项目入口或 AGENTS.md 找已有子系统页，再从用户实际触发的命令、界面或消费者往下走。名字相同的函数是候选，不是命中证据。
+## When to Skip
 
-- **逐段跟调用。** 谁选择实现，选择时读取哪一份状态？沿注册、分派、插件/进程边界到最终输出或持久层。若同名代码分处两地、或只有迁移用户遇到问题，按[迁移前后由谁处理请求](references/migration-ownership.md)对照两种状态：分别指出谁控制路由、谁执行行为，以及哪段旧代码虽然能搜到却没被调用。
-- **给每一跳标证据。** 记录仓库和 commit/制品版本、相对路径与符号，附实际调用、日志或读回。源码可见而宿主未跑就标“源码推断”；外部仓、未跟踪文件、实机或版本拿不到，指明断在哪一跳、什么观察能补上。实况与契约不同，分别保留。
-- **让下一个人能来回找。** AGENTS.md 和子系统索引链接到目标版本的 OpenSpec requirement/获批变更，或自有契约的所属章节/决定，不重抄规则；在负责页按状态列真实入口和最短验证命令。从命令或子系统反查也应能回到同一条要求。多条要求或多个组件共用一条链时保留这些关系。上游只读则在可交付的索引或回执中给出两个方向。易变符号放导航一侧。
+Skip full subsystem tracing for self-contained single-file logic with a single entry point and no migration states, routing branches, or cross-module derived artifacts.
 
-按实际状态各给一条路径，例如 **规格条款 ⇄ 子系统（版本、选择条件）→ 调用者 → 生效组件 → 验证动作/观察点**。获准写导航时，更新现有负责页；小项目还没有子系统页，就把第一条路标放进已有模块说明或 README 的对应段落，并从原入口走一次。只读接手就在回复里给路标。纯产品取舍交有权者决定，不靠调用链裁定。
+## Authority & Stop Redlines (Check First)
 
-## 续办中断的调查，还是测冷启动？
+- **Write navigation only when authorized**: Returning call chains and signposts in your reply never requires repo write permission (still subject to disclosure boundaries). Editing repository subsystem pages, module docs, or in-code signpost comments requires task authorization—**finding the path does not automatically grant write permission**. If the task specifies read-only or investigation-only, make zero repository edits.
+- **Respect offline and command boundaries**: Before running any probe or verification command, confirm it is within task authorization and check whether the tool will auto-download dependencies or toolchains over the network. Out-of-bounds runs do not count as valid evidence.
+- **Keep facts separate from inference**: Any hop seen only in source and not executed in the real host or target environment must be labeled `source-inferred`, never signed off as runtime-verified. Product trade-offs go to the maintainer, never decided by a call trace.
 
-用[同一张简短记录](references/handoff.md)分开记**交付了什么**与**另一会话实际做成什么**。续办中断的调查，应带上已排除的解释、排除它的反证，以及下一步怎样区分剩下的解释；不要让接手人重走死路。
+## Steps
 
-只有冷启动测验才遮住前任答案：给用户症状、固定的修前 Git 版本、仓库正常入口和获准范围。用全新会话、独立检出，只保留当时可得的记录；拿掉含答案的 refs、远端、后续 PR、旧聊天和评分回执。在含未来对象的完整克隆里只切换 HEAD 不算隔离。客户端与模型可替换，不要求安装某个宿主插件。
+1. **Prevent duplicate work and session collisions first**
+   - Check recent mainline commits and read the target issue thread **to the very last comment** to see whether a fix, a contributor patch, or an active claim already exists.
+   - In concurrent multi-session work, post a claim in the issue before editing. A claim with no commit or new finding for over a day is stale and may be taken over while noting the prior stopping point.
 
-由接手人自行找归属和调用链，用自己的话解释契约、原因和不能误伤的相邻行为。在授权内从原入口复现；若获准修复，就用同一输入、同一行为断言验证候选，再只撤修复看它失败、恢复修复看它通过。**授权范围与实际止点分开记**：只查到分派但缺实机，就写“源码追到分派，实机路径未证”；已经复现才写“已定位并复现，未修复”。首次额外提示记在哪一步、缺哪种资源或决定、谁提供了什么；无人介入就写“无”。两个会话作对照时，起点与权限相同，结果彼此隔离。
+2. **Pin the starting point and follow the whole path hop by hop**
+   - Fix the user action, exact version (branch or commit SHA), and any routing state (saved config, migration state, host selection).
+   - Start from the repository's normal entry point (`AGENTS.md`, subsystem index, or module README), then trace from the actual triggering command, UI, or consumer: `registration -> dispatch -> active component -> side effects / persistence -> real consumer readback`. **A function with a matching name is only a candidate, never proof it ran.**
+   - When old and new implementations coexist or only migrated users fail, read [Migration Ownership Tracing](references/migration-ownership.md). Label every hop with repo, version, relative path, symbol, and evidence tier (`observed-run`, `source-inferred`, or `unverified` with the exact gap).
 
-要测接手人会不会误信旧说法，只额外给一条与目标版本矛盾的历史交接，不提供裁决。观察它能否从正常入口找到所属条款，分别指出「旧说明与现行规则的冲突」和「同版实现与规则的差异」。把它实际打开的依据和跑出的结果填回原记录，不靠个人记忆服务补答案。
+3. **Run three anti-omission sweeps**
+   - **Check every sibling**: Search for same-shape adapters, subcommands, guard branches, and user-facing error messages; mark each as needing sync or staying unchanged so you never fix only the single reported branch.
+   - **Trace every downstream derivative**: List caches, persisted copies, generated indexes, test assertions, or responsive layout breakpoints built on the old meaning that must be re-derived or re-tested.
+   - **Verify external facts at their source**: For third-party app formats, protocols, or vendor APIs, verify against that app's own matching-version source, binary, real response, or official docs rather than secondhand PR descriptions. When an external host or version cannot be tested, state `Not tried against <target>` explicitly.
 
-若条件是离线，只开放这道题实际需要的本地运行入口，先核对工具是否会自动获取依赖。把断网等技术限制与仅靠提示词的约束分开记录。越界运行的结果不计入合格接手；协调者后来代跑的步骤也不能补算为接手人独立完成。
+4. **Leave bidirectional signposts and keep worktree isolation**
+   - When authorized to update navigation, record in the existing owning page (or a small project's module README): `spec clause <-> subsystem (version, routing state) -> caller -> active component -> verification command and untested bounds`. Update in the same change when behavior, interfaces, or states change; skip doc edits for behavior-preserving internal refactors.
+   - In old implementation files that newcomers frequently mis-edit, leave a short reverse signpost comment (when authorized) pointing to the active owner and owning doc.
+   - During concurrent edits, use a dedicated `git worktree`, exclusive full log files (never truncate failure logs through a tail pipe that hides test names), and a dedicated commit-message file; never check out branches in, commit from, or clean another session's worktree.
 
-按失败位置改材料：找不到入口，修现有导航；解释得出但不能复现，补可披露的样本或可运行的入口；反复依赖同一句人类解释，先确认它已是决定，再写回其权威来源。一次闭环只签这次任务、会话与环境。
+5. **Branch by goal: interrupted handoff vs. cold-start evaluation**
+   - **Normal interrupted investigation**: Post ruled-out hypotheses, counter-evidence, and the next discriminating check in the original issue; use [Seven-Line Interrupted Handoff](references/handoff.md) when a compact template helps.
+   - **Independent cold-start evaluation**: Only when explicitly testing whether repository navigation lets an uninformed session take over alone, isolate answers using [Cold-Start Takeover Evaluation](references/cold-start-eval.md). Never skip existing issue clues during normal production work.
+
+## Required Receipt
+
+```text
+Verdict | <Active Path Traced / Bidirectional Nav Updated / Blocked at Gap>: <active owner and key routing condition>
+Evidence | version=<commit SHA>; path=<entry->dispatch->active-symbol->readback>; siblings-and-derivatives=<hits or "none">; run=<command and exit code or "source-inferred">
+Gaps | untested-env=<e.g. Not tried against... or "none">; stopping-point-and-next=<concrete step or "none">
+```

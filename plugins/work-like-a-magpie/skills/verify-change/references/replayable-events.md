@@ -1,7 +1,17 @@
-# 脱敏时，替换内容，留下会触发错误的关系
+# Replace Content While Preserving Bug-Triggering Relationships
 
-Magpie [#2284 的报告者](https://github.com/yetone/magpie/issues/2284)从两轮 Windows 桌面交互制成 287 条脱敏记录，替换正文、路径、参数、结果和标识，保留时序、消息类型及原生事件与原始消息的回声关系。同一份样本通过生产导出路径进入 Langfuse：旧版把部分旧回复挂到多个响应，修复参考中 8 条实际回复各出现一次。区分两版的证据是导出后的归属和次数，不是日志看起来像不像原文。
+When a bug only reproduces on private logs, customer payloads, real paths, or credentials, sharing raw files leaks secrets—yet rewriting a "clean fake sample" often washes away the exact structural quirk that triggered the bug.
 
-**AP 的最小示意**（虚构事件，不是原始夹具）：第一轮发出工具调用 → 收到同一调用的回声 → 工具返回 → 第一轮结束 → 第二轮开始。原调用 ID 在前三处相同，就都换成 `call-A`；第二轮另一次调用用 `call-B`。同一段正文与其回声也用同一替身。不要事先去重、重排，也不要给原本缺字段的事件补值，否则旧错误可能一并被“洗掉”。
+## Real-World Example: 287 Redacted Records Reproducing Export Misattribution
 
-从本项目真实消费者读回：结果还归 `call-A` 吗？第二轮会不会多出第一轮回复？在旧版与候选上用同一替换输入验证这两个判断。允许公开哪些字段、什么算重复由目标项目决定；若样本不能披露，只交获准的观察摘要。不要把替换映射、原始事件或真实身份随回执交出。
+On Magpie [issue #2284](https://github.com/yetone/magpie/issues/2284), the reporter condensed two real desktop turns into 287 redacted records—replacing all message text, file paths, arguments, results, and real IDs while keeping event order, message types, missing fields, and echo links between native events and raw messages. Running that exact redacted input through the production export pipeline reproduced the bug: the old version attached older replies to multiple responses, while the fix emitted each of the 8 actual replies once. The deciding proof was consumer export attribution and counts, not surface resemblance to private text.
+
+## General Relationship-Preserving Redaction Rules
+
+- **Keep referential identity consistent**: Suppose turn 1 emits a tool call -> receives an echo of that call -> returns the tool result -> ends turn 1 -> starts turn 2. Where the original call ID matched across the first three events, replace all three with `call-A`; use `call-B` for a new call in turn 2. Use the same placeholder text for a message and its echo.
+- **Do not clean away structural defects**: Never deduplicate, reorder events, or backfill originally absent fields with empty strings or `null`—doing so can silently hide the bug you need to reproduce.
+- **Guard passing stdout and exported artifacts too**: Check not only error logs and assertion diffs, but also normal passing stdout and generated export files for leaked business text, local paths, or credentials.
+
+## Verification Standard
+
+Run the same disclosable redacted input through the real consumer on both old and candidate versions (e.g., *"Does the result still attach to `call-A`? Does turn 2 pull in turn 1's reply?"*). Mark `publicly reproducible` only when **old fails and candidate passes**. Keep any replacement mapping table, raw events, and real identities strictly on the authorized local machine—never attach them to receipts.

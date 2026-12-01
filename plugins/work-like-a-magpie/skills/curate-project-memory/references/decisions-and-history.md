@@ -1,19 +1,24 @@
-# 现行理由、事故和批准决定，分别留在哪里？
+# Where Current Rationale, Incidents, and Approved Decisions Belong
 
-## 当前理由与历次决定
+## Current Rationale vs. Past Decisions
 
-Magpie 每次提高迁移插件的最低版本，都把理由加在同一行注释前。八处注释累计到 **91 KB**，评审要在一长串旧版本中找本次变动。[精简注释的提交](https://github.com/yetone/magpie/commit/73f620c68286b3e17e54f1ac3e8feac7a5ed2a07)只留“为什么当前最低版本是它”，没有改版本值；旧理由仍能从相应行的 Git 历史查到。
+Each time Magpie bumped a migrated plugin's minimum version, agents prepended the new reason onto the same comment until several comments ballooned to tens of kilobytes, forcing reviewers to dig through walls of history just to see the current change. The [comment cleanup commit](https://github.com/yetone/magpie/commit/73f620c68286b3e17e54f1ac3e8feac7a5ed2a07) reduced each comment to *"why this current minimum version is set"* without altering the values, leaving full version history intact in Git.
 
-在自己的候选差异里分两问：值或契约真的变了吗？支持当前值的理由还读得到吗？下一次提高最低版本时替换当前理由；追上一次取舍用 `git log -L <起始行>,<结束行>:<文件>`。没有可访问的历史时，先保住唯一的决定出处，再谈精简。
+When reviewing your diff, ask two questions: Did the value or contract actually change? Is the rationale supporting the current value still readable? Replace the current reason on the next bump; trace earlier trade-offs with `git log -L <start>,<end>:<file>`. Only preserve historical context inline if the project lacks accessible version history.
 
-## 从复盘到规则
+## From Postmortems to Rules
 
-[Magpie 的 lessons 晋升提交](https://github.com/yetone/magpie/commit/8731dd9f386f8ab4e0c02c41e804df00bcf25ec9)把四类在三个不同复盘日出现的经验移入代码规范，其中一条要求修复时检查同类入口。三个日期是该项目当时整理工程经验的条件，不是决定产品承诺的票数。
+Magpie's [lesson promotion commit](https://github.com/yetone/magpie/commit/8731dd9f386f8ab4e0c02c41e804df00bcf25ec9) graduated four engineering patterns that recurred across three distinct review days into code standards (such as checking sibling branches during every fix). Those three distinct dates were a threshold for consolidating existing engineering safeguards—**never a vote count for altering product commitments**.
 
-AP 的目录回放把来源分得更开：**I17** 是事故（交付漏读迁移账号）；**D17** 是维护者的决定（两类账号都必须读）；**G1** 是生效的交付契约。若同类事故再发，可据 G1 加强遗漏分支的检查。若提议改为“迁移账号失败也算交付成功”，就改变了 G1，再多事故也不能代替新的批准。把保护补在哪里、谁有权改承诺，由目标项目决定。
+Always keep three artifacts distinct in project memory:
+- **Incident record**: e.g., an export run missed reading migrated accounts;
+- **Maintainer ruling**: the maintainer explicitly decided both legacy and migrated accounts must be read;
+- **Active contract**: the outward delivery guarantee produced by that ruling.
 
-## 只能审查的私人测量
+Recurring misses justify tightening checks or gates protecting the active contract. Proposing instead that *"failing to read migrated accounts still counts as successful delivery"* alters success semantics—no number of incident records can replace fresh written maintainer approval.
 
-[Magpie 的隐私阈值决定](https://github.com/yetone/magpie/commit/e96a8d2d400ae6328b7d7b60d39c9dcc7001cf61)记录了维护者在本机对 2000 段真实会话的观察，并另列标注样例的结果。提高模型阈值虽减少误报，却会漏遮真实姓名，因此保留默认值。提交保留了模型版本、样本范围、比较方法和取舍；没有那些私人片段的读者，可以审查判断，不能独立复算原测量。
+## Private Measurements That Can Only Be Audited
 
-给接手人的最小记录是“哪版用什么方法、允许披露的范围与汇总、据此选了什么、仓库缺哪类输入所以不能复算”。不附逐人明细或本机原文路径。别把这个阈值当作本项目默认值：需不需要不同取舍，由有权限的人依本项目数据判断。
+Magpie's [privacy threshold decision](https://github.com/yetone/magpie/commit/e96a8d2d400ae6328b7d7b60d39c9dcc7001cf61) recorded local maintainer observations across 2,000 real sessions plus labeled samples: raising the model threshold cut false positives but missed redacting real names, so the default threshold was kept. The commit captured model version, sample scope, comparison method, and trade-off—readers without the private transcripts can audit the reasoning, but cannot independently recompute the numbers.
+
+For similar private measurements, commit only the minimum auditable record: exact version and method, disclosable sample scope and summary metrics, the decision made, and an explicit note that independent recomputation is impossible without the private raw data. Never attach per-person records or local private file paths, and never copy another project's threshold as your own default.

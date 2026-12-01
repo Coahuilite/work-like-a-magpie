@@ -1,9 +1,17 @@
-# 检查已经会报错，为什么还会漏？
+# Why Two Missed Checks Chose Different Entry Points
 
-**没人会跑的检查，放到共同入口。** Magpie 的 GUI 用例给点击设了短超时，首次页面导航也误用这个限时。[已有的检查器](https://github.com/yetone/magpie/commit/ce8b67de373fa3f23b71b816d241a18edcd5f9ad)不启动浏览器就能点名漏设导航超时的文件。但日常 CI 不运行这些 GUI 文件，违规从 4 个文件增到 24 个。[后续改动](https://github.com/yetone/magpie/commit/549813abb5d1dc279ff60c86f62a070623bd1822)把检查接入本来就有 Node 的 Linux CI 作业，保留点击原有的短超时。需要补的是接线，不是更长的全局超时。
+When a solid checker still fails to stop regressions, the root cause is usually one of two wiring gaps: **the entry point changers run never invokes it**, or **it runs too late in the feedback loop**.
 
-**已经在推送后拦到的错误，让改动者更早看见。** 文档页与已提交的搜索索引脱节，CI 的 Node 检查会报错，但修改者此前只跑 Go 包测试。[索引检查](https://github.com/yetone/magpie/commit/31dcfcc3369544f0a9f7acdb3ec02cd7cbf3c771)因此接入这些包共用的本地 `testenv`：改一页、不重建，哪怕被选中的 Go 测试本身通过，外层包测试也失败并点名过期页面。
+## Real-World Example 1: Wire an Unrun Check into Shared CI
 
-在你的项目，先让历史坏输入走日常命令。如果检查器单跑会失败而日常入口放行，就沿调用链找漏接处；如果已经会失败，只是反馈太晚，就找更靠近改动者的常用入口。选择本地、CI 或两者复用，应看本项目的触发频率、漏检后果和运行代价；Magpie 的一分钟导航限时不是迁移要求。
+Magpie's UI tests used a short click timeout that some pages accidentally reused for initial page navigation. An [existing static checker](https://github.com/yetone/magpie/commit/ce8b67de373fa3f23b71b816d241a18edcd5f9ad) could pinpoint offending files without launching a browser, yet routine CI skipped the UI suite and violations grew from 4 files to 24. A [follow-up change](https://github.com/yetone/magpie/commit/549813abb5d1dc279ff60c86f62a070623bd1822) wired that browser-free check into an existing Node-equipped Linux CI job while keeping the tight click timeout—what was missing was wiring, not a looser global timeout.
 
-**修复提示也需要自己的证据。** AP 的 H1 历史回放中，在带空格的 Windows 检出路径执行提示里的 `node search-index.mjs`，旧实现退出 0，英文索引却仍是过期内容。遇到同类诊断，就从提示指定的目录原样运行，再让搜索消费者找一条应出现的内容。手工替换索引后能搜到，只能证明数据恢复，不能替那条命令签收。
+## Real-World Example 2: Pull a Post-Push Catch into Local Package Tests
+
+When docs changed without rebuilding search indexes, a Node CI check caught it—but backend changers ran only Go package tests locally before pushing, leaving mainline stale five times in a row. A [later wiring change](https://github.com/yetone/magpie/commit/31dcfcc3369544f0a9f7acdb3ec02cd7cbf3c771) hooked staleness checking directly into the shared local Go test harness: editing a doc page without rebuilding now fails the outer package run and names the stale page even when the selected unit test passes.
+
+## How to Pick the Wiring Point in Your Project
+
+1. Feed a historical bad input through the everyday command first: if the standalone checker fails while the everyday entry passes, trace where the check or its exit code is dropped; if it fails too late, pull it closer to the changer's local command.
+2. Balance local, CI, or dual wiring by trigger frequency, cost of a miss, and runtime overhead—never copy another project's timeout or threshold blindly.
+3. **Verify the repair hint command itself**: On a checkout path containing spaces, running the hinted `node search-index.mjs` exited `0` in an older script while silently leaving the English search index stale. Whenever a gate error suggests a recovery command, run that exact command from the instructed directory in the failed checkout and read back fresh results from the real search consumer; swapping files by hand only proves data recovery, never the hint command.

@@ -1,15 +1,25 @@
-# 同一个请求里，哪一部分可以动手？
+# Splitting a Mixed Proposal into Independent Decisions
 
-Magpie [#2118 的维护者答复](https://github.com/yetone/magpie/issues/2118#issuecomment-6163144674)分别处理了三个行为。只看“接受异步钩子”这个结论，会把最昂贵的一项也算作获批。
+A single proposal often bundles low-risk, clearly beneficial behaviors with changes that alter cost, permissions, or system ownership. Recording a blanket "approved" silently pulls deferred high-risk work into implementation.
 
-| 用户实际会经历什么 | 维护者当时接受的边界 |
+## Real-World Example: One Request Split into Three Boundaries
+
+In Magpie's [maintainer response on issue #2118](https://github.com/yetone/magpie/issues/2118#issuecomment-6163144674), the maintainer split "support async hooks" into three separate decisions based on observable behavior:
+
+| What the user or caller actually experiences | Boundary approved at that time |
 |---|---|
-| 推理前由插件查询并补上下文 | 接受可选、有时限的查询；遵循请求取消，钩子失败或超时仍发原请求。第一步不注册工具。 |
-| 客户端收到完整回答后通知插件 | 接受在流结束后发通知，客户端不为通知多等。 |
-| 网关替客户端执行工具，再把结果送回模型 | 暂缓。一次客户端请求会变成多次计费、受限流的上游请求，还要处理跨轮流式输出和工具归属。当时仍由客户端掌握工具循环。 |
+| Before inference, a plugin queries and adds context | Approved as an optional, time-bounded query; respects request cancellation, still sends the original request on hook timeout or failure, and registers no tools in phase one. |
+| After the client receives the complete response, notify the plugin | Approved to notify after the stream ends; the client never waits extra time for notifications. |
+| The gateway executes tools for the client and feeds results back to the model | Deferred. One client request would multiply into billed, rate-limited upstream calls and introduce multi-turn streaming and tool-ownership complexity; the client kept control of the tool loop. |
 
-**把裁决写进自己的工单。** 先按用户可见结果拆开，再为每一项找本项目的授权。假设当前工单明确批准两个钩子的实施和一次成本估算，可以这样交付：
+## How to Apply This in Your Issue
 
-> 获准实施：推理前补上下文、流结束后通知。只准探索：用合成请求估算多轮工具调用的费用，不执行真实调用。暂不实现网关工具循环；由负责计费与网关职责的维护者决定是否接受多轮费用和流式兼容代价。
+1. **Split by observable outcome, not module name**: List each distinct behavior a user or caller will see.
+2. **Match each item against your project's own approvals**: Approval for behavior A never carries over automatically to behavior B.
+3. **Record all three tiers explicitly** (format example only—actual exploration and implementation rights come from your target project's issue):
 
-这段工单是 AP 的写法示例，估算权限不是 #2118 给的。目标项目如果连探索也未授权，就只列待决定的问题；以本项目的批准记录定范围。
+> - **Approved to implement**: Pre-inference context injection (fail-open on timeout) and post-stream async notification.
+> - **Exploration only**: Estimate multi-turn tool-loop latency and cost using synthetic requests; do not send real upstream calls or touch production paths.
+> - **Deferred pending decision**: Gateway-executed tool loops; hand off to the maintainer owning billing and gateway architecture to weigh multi-turn cost and streaming compatibility.
+
+If the target project has not even authorized exploration, list only the pending options and consequences without starting exploratory code.

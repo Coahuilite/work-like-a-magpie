@@ -1,14 +1,16 @@
-# 下一个会话从哪里继续？
+# Seven-Line Interrupted Handoff Record
 
-直接贴进原工单，先填“交付／起点／材料”，接手人回来再填“实收”以下各行。**中断续办**在“材料”中带上前任已排除的解释、反证和下一步判别动作；**冷启动测验**才由协调者把答案、后续裁决和评分另存。
+Use this compact record to pass an unfinished complex investigation across sessions. Paste it directly into the original issue or task description—**do not create a separate global handoff database detached from issues**. Final permanent verification still belongs in the Git commit body.
+
+The sender fills the first three lines (`Delivery` / `Start` / `Materials`); the next session fills the last four (`Intake` / `Run` / `Stop` / `Return`). For interrupted handoffs, include ruled-out hypotheses, counter-evidence, and the next discriminating step in `Materials` so the next session never repeats dead ends.
 
 ```text
-交付｜工单/提出者（可披露标识）、用户症状：
-起点｜续办 / 冷启动；目标分支/固定版本、仓库正常入口、当时可访问的决定或旧交接；授权：只读定位 / 含修复与复验（注明可运行的入口）：
-材料｜可入 Git 的依据；可公开重放的输入；仅本机可审查的结论及允许的接收者：
+Delivery  | issue/reporter (disclosable ID), user symptom, and exact reproduction surface:
+Start     | handoff / cold-start eval; issue claim status, target branch & base commit SHA, normal repo entry, available rulings or old notes; authority: read-only trace / fix & verify (list allowed commands):
+Materials | ruled-out hypotheses & counter-evidence, next discriminating check; Git-safe sources, disclosable link to full logs, public replay input; local-only findings & permitted audience:
 
-实收｜接手会话、实际入口 → 所属条款/决定；旧说法若冲突，指出哪一句；预期、理由及不变的相邻行为：
-实跑｜同版调用路径、输入/断言、实际结果与契约的差异；若修复，填旧版 → 候选 → 只撤修复 → 恢复：
-止点｜最后有证据的一步；首次额外提示或介入（无则填无）、缺的资源/权限/决定：
-交回｜未测范围、应修的所属文件/导航/样本；在办入口及负责人（未知则注明），待裁决或恢复条件：
+Intake    | receiving session, entry -> authoritative clause/ruling; if an old note conflicts, cite which sentence; expected behavior & unchanged adjacent scenarios:
+Run       | same-version call chain, inputs/assertions, observed gap vs. contract; if fixing, record old-red -> candidate-green -> revert-fix-red -> restore-green:
+Stop      | last evidenced step (explicitly mark if a suite is still running/queued); first extra hint or intervention ("none" if unassisted), missing resource/permission/ruling:
+Return    | untested scope, owning doc/signpost/sample to update; active tracker & owner (or "unknown"), resume condition or permanent commit SHA:
 ```

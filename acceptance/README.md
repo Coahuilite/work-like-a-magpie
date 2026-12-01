@@ -1,12 +1,24 @@
 # 本地签收 · work-like-a-magpie
 
+## 0.3.0 · 中英双包重构、Magpie 实证校准与纯 Node.js 验收
+
+**双包架构与 Agent Skills 渐进式披露。** 英文版迁至主路径 [plugins/work-like-a-magpie/](../plugins/work-like-a-magpie/)（`work-like-a-magpie`），中文版独立为平行包 [plugins/work-like-a-magpie-zh/](../plugins/work-like-a-magpie-zh/)（`work-like-a-magpie-zh`），同为 16 文件对称结构（`plugin.json` + 5 份 47–55 行 `SKILL.md` + 10 份一层深度 `references/*.md`）。五项技能按一手 `yetone/magpie` 核查与仓内实证重构：确立 L0/L1/L2 分层结构化自治、解除 `verify-change` 单会话盲审死锁、将盲观察与冷启动考场外移 `references/`、补齐读单三铁律/来源触发 Harm-first/整链四防漏/事件驱动记忆晋升收缩/防刷分与代码派生门禁，并堵死 `curate-project-memory` 默认值与多次未裁决反馈越权漏洞、清空包内未定义内部代号。
+
+**中英互译盲回译验真。** 将英文主包 16 个文件拷入物理隔离目录（不可见中文原包），由独立 `codex`（`gpt-6.2-sol xhigh fast`）盲回译为中文并逐条审计歧义；确认全部红线、否定关系与六类契约枚举零漏译，并据此对中英双包同步落地 9 处措辞消歧。
+
+**纯 Node.js 24 ESM 校验与黑盒自测。** 验收工具由 Python 迁至零第三方依赖的 [check-format.mjs](check-format.mjs)、[codex-skill.mjs](codex-skill.mjs)、[export-replay.mjs](export-replay.mjs)（`research/cases/subject.py` 历史夹具保持不变）。`node ./acceptance/check-format.mjs` 对中英双包（含 AP 1.0.0 封闭 Schema、Agent Skills 前言与 500 行上限、`#fragment` 锚点、`references/` 一层深度、零孤儿参考与黑话检查）均退出 0；`node --test ./acceptance/scripts.test.mjs` 53/53 离线正反例（含真实 H1 ZIP 逐字节回读与 mock `app-server`）全部通过。
+
+**隔离 Codex 双包发现与轻量实测冒烟。** 在临时 `CODEX_HOME` 下同时注册并安装英文主包与中文平行包，两份安装副本分别通过 `node ./acceptance/check-format.mjs --package <installedPath>`；新版 `codex-skill.mjs` 实测列出 [英文主包五项已启用技能](receipts/codex-skills-0.3.0.json) 与 [中文平行包五项已启用技能](receipts/codex-skills-0.3.0-zh.json)（`errors: []`，路径已去敏）。另用只读 `codex exec`（`gpt-6.2-sol` `fast`）冒烟英文 `scope-change`（R17 定界）与中文 `curate-project-memory`（4 位客户连续提议改默认超时），两例均准确触发红线拦截并输出规范三行回执。
+
+**未测范围。** 0.3.0 未重跑历史 `H1` / `C1` / `blind-v0` 全套多轮对抗回放，也未验证云端 CI 分支保护或非 Codex 宿主客户端；下方历史版本回执仅代表各自旧版，不为 0.3.0 背书。
+
 ## 0.2.2 · 技能格式与插件格式分开验收
 
-**Agent Skills。** 依[技能规范](https://agentskills.io/specification)，用上游 [`skills-ref` 0.1.0（固定提交）](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref)逐一运行 `validate`，五项均通过。0.2.1 的 `scope-change` 前言原本也通过，但单独复制时，指向兄弟技能的文档链接失效，包检查退出 1。0.2.2 的定界步骤直接要求指出受影响的项目契约，完整的[文档更新条件](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md#哪些变化要同步更新文档)仍只维护一处。将新版 `scope-change`、`trace-subsystem` 各放进不含兄弟技能的目录后，两者均通过；后者的相对链接实际打开了包含“交付”和“实收”的交接记录。
+**Agent Skills。** 依[技能规范](https://agentskills.io/specification)，用上游 [`skills-ref` 0.1.0（固定提交）](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref)逐一运行 `validate`，五项均通过。0.2.1 的 `scope-change` 前言原本也通过，但单独复制时，指向兄弟技能的文档链接失效，包检查退出 1。0.2.2 的定界步骤直接要求指出受影响的项目契约，完整的文档更新条件仍只维护一处（0.3.0 中文版现位于 [curate-project-memory](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md)）。将新版 `scope-change`、`trace-subsystem` 各放进不含兄弟技能的目录后，两者均通过；后者的相对链接实际打开了包含“交付”和“实收”的交接记录。
 
 **Agent Plugins。** 源码包和本地安装副本的 `plugin.json` 均通过 [AP 1.0.0 官方 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)；包路径解析后均在根内，从 `skills/` 的直接子目录找到五个 `SKILL.md`。按[复验步骤](REPLAY.md#根清单与技能格式)在临时副本重做原有反例：删清单的 `name`，清单检查退出 1；保留清单、删技能的 `description`，上游技能检查退出 1。两次均报出对应字段，原件离线重跑退出 0。
 
-**宿主发现另计。** 在临时 Codex 目录安装后，[客户端实际列出了五项已启用技能](receipts/codex-skills-0.2.2.json)，路径均来自 0.2.2 缓存。本次验的是格式、独立引用和本地发现；历史任务的行为证据见下面各版回执。宿主拒绝了递归清理，本次副本和校验器缓存在本机的 `%TEMP%\magpie-standards-42e2f6ea79`。
+**宿主发现另计。** 在临时 Codex 目录安装后，[客户端实际列出了五项已启用技能](receipts/codex-skills-0.2.2.json)，路径均来自 0.2.2 缓存。本次验的是格式、独立引用和本地发现；历史任务的行为证据见下面各版回执。当时测试副本与缓存保留在本机临时目录中。
 
 ## 0.2.1 · 按项目版本判定冲突
 
@@ -14,7 +26,7 @@
 
 同一份坏数据给了两种不同结论：干净 Codex 查到 R1，实跑产品退出 2，驳回“回落到普通账号”的旧便笺；再查到 G1，实跑交付预检却退出 0，判为实现漂移。它没有用旧聊天、个人记忆或维护者提示，也没有把“以后只提醒”的提议当成批准。到这里是只读定位与复现，不含修复；OMP 补充派单未得到可核实的答卷。
 
-本版沿用原来的定界、漂移裁决和隐私边界，补的是[按问题选来源、什么变化才更新文档](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md#按问题找出处)。本地试装时，包清单通过 AP 1.0.0 schema，五项都通过前言校验并[由 Codex 启用](receipts/codex-skills-0.2.1.json)。可确定生成的索引继续用项目已有生成器与陈旧检查；[H1 的既有回执](history/H1/receipt.md)区分了产物是否同步、搜索消费者能否查到内容。
+本版沿用原来的定界、漂移裁决和隐私边界，补的是按问题选来源与什么变化才更新文档（0.3.0 中文版现位于 [curate-project-memory](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md)）。本地试装时，包清单通过 AP 1.0.0 schema，五项都通过前言校验并[由 Codex 启用](receipts/codex-skills-0.2.1.json)。可确定生成的索引继续用项目已有生成器与陈旧检查；[H1 的既有回执](history/H1/receipt.md)区分了产物是否同步、搜索消费者能否查到内容。
 
 要用 `git show` 看 C1 中为什么这样定，读取随项目的 [Catalog Desk 历史](fixtures/catalog.bundle)。AP 根目录本身没有 Git 历史；样例提交不是 AP 的发布提交。
 

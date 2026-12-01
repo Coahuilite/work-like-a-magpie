@@ -1,6 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "work-like-a-magpie",
-  "version": "0.2.2",
-  "description": "从已批准的规格出发，定位生效路径、独立验收变更，把值得保留的决定和回归检查交给下一位维护者。"
+  "version": "0.3.0",
+  "description": "Five standalone engineering skills for repository memory, clear autonomy boundaries, end-to-end subsystem tracing, falsifiable verification, and mechanical regression gates.",
+  "keywords": [
+    "agent-skills",
+    "engineering-workflow",
+    "verification",
+    "regression-gate",
+    "project-memory"
+  ]
 }

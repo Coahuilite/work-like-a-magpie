@@ -1,29 +1,51 @@
 ---
 name: verify-change
-description: 需要签收一次变更、分辨假修复或裁决规格漂移时，从真实入口独立反推可观察行为，分别与基线和获批目标比较；也可单独承担盲观察。
+description: Sign off a code or configuration change, catch fake fixes, or adjudicate spec drift by running real entry points, comparing observed behavior against both the baseline and approved target, and proving tests fail when broken on purpose. Escalates to an independent blind observer on high-risk disputes. Do not use for upfront scope triage or building long-term CI gates.
 ---
 
-# 先记录实际发生了什么，再决定它对不对
+# Record What Actually Happened Before Deciding Whether It Is Right
 
-**若你只被委派观察，直接从第 2 步开始，把接收者获准看的观察记录交回后停止。** 不去找权威规格、作者结论、评分表或透露本题答案的案例。若你是协调者，分别准备权威侧与观察侧的材料。
+## When to Skip
 
-1. **固定比较对象。** 取实现版本、受影响人群、原始入口、验收范围和操作权限。权威侧单独记下基线承诺、此次获准目标、触发条件、可见结果、副作用及相邻仍有效的行为。OpenSpec 分开记主规格 requirement、在变更区的增量及批准记录；自有规格引用项目认可的章节、决定或工单。草稿只列为候选。
-2. **隔离观察，再开封目标。** 协调者为验证者准备无历史的上下文和独立目录，只交候选版本、环境、可用入口、任务范围及必要输入。验证者先走真实入口、调用路径和测试实际覆盖的分支，观察触发、合法不触发及失败场景，用自己的话写下候选在这些条件下实际做了什么。分清「实测」「仅源码推断」「未知」；生成器及由它算出的期望是同一来源。
-   - **从首次回交就区分原件和摘要。** 在获准环境保留必要的前置状态、输入、命令、输出、退出状态和副作用。接收者有权看原件才给原件；否则只给允许披露的版本、合成输入或样本范围、观察和缺口，不传原始日志、私有路径或会打印私人正文的断言差异。
-   - **标出何时知道原因。** 若读候选注释时得知修法或预期，记下从哪一步知情、知道了什么。保留此前已有记录的独立观察；此后依赖该线索的结果标「知情复核」。从一开始就知道答案的会话只能做非盲复核，需独立签收则另选未看答案者。比对者收到封存记录后才打开权威规格。
-3. **每条观察比两次。** 对照同版本、同状态和输入，分列「相对基线」「相对获批目标」。若只有旧交接与当前条款冲突，而实测履行了条款，指出过时说明，不报实现漂移。若同版源码及实测违反有效条款，并列条款位置和运行证据：恢复既有承诺应修实现；要把现状改成新承诺，交维护者裁决，不能顺手改规格。获批的新增可以不同于基线；条件不可比或权威冲突时标未定，给出能区分的证据或负责人。
+Skip break-on-purpose verification for pure copy edits that alter no program behavior, interface contract, or verification command—just verify links and rendering.
 
-| 处置 | 要有什么证据，下一步由谁做 |
+## Authority & Stop Redlines (Check First)
+
+- **Keep the primary working tree clean**: Run every break-on-purpose check, fix-revert test, or fault injection inside a **discardable isolated copy** or dedicated worktree. Never mutate the main working tree or clean another session's workspace.
+- **Never weaken assertions or silently rewrite specs**: When an actual run fails, never edit the assertion or fall back to checking "file exists" just to make it pass. When runtime behavior conflicts with an active spec, fix the implementation to restore the commitment; changing the spec to bless current behavior requires maintainer approval.
+- **Enforce disclosure boundaries from the first return**: Never send raw logs, assertion diffs, **passing stdout, or exported samples** containing private text, credentials, or local paths to an unauthorized audience; deliver only redacted/synthetic replay inputs and safe observation summaries.
+- **Default single-session review must be labeled non-blind**: Any routine single-session verification without a separate sealed observer must carry the verdict header `Single-Session Review (Non-Blind)`. Only for high-risk disputes, major spec drift, or suspected confirmation bias, launch a separate history-free observer using [Two-Session Blind Observer Protocol](references/blind-observer.md) (if you are the delegated blind observer, follow that reference directly and stop after returning your observation record).
+
+## Steps
+
+1. **Pin the comparison target and authoritative baseline**
+   - Fix the candidate commit/version, affected users, real entry point, and task permissions.
+   - List the **baseline commitments** and the **approved target** separately (native project contracts, ADRs, or approved issues; if the project uses OpenSpec, separate main spec requirements from approved change deltas; unapproved drafts count only as candidates).
+
+2. **Observe real execution first, then compare twice**
+   - Exercise real entry points, full call paths, and real consumer readback across triggering cases, valid non-triggering adjacent cases, and failure paths. Describe in your own words what the candidate actually did, separating `observed-run`, `source-inferred`, and `untested` (expected output computed by the same generator is not an independent oracle).
+   - Compare every observation against both **baseline** and **approved target** at the same version, state, and input. If an old handoff contradicts the active spec while runtime obeys the spec, report stale docs rather than implementation drift; mark `undetermined` when conditions are not comparable or authorities conflict.
+   - If an error message suggests a recovery command, reproduce the missing condition in an authorized isolated copy, run the exact suggested command, and read back the result from the real consumer—exit code `0` alone is not proof. Assign each item one of four dispositions:
+
+| Disposition | Required evidence and owner |
 |---|---|
-| 修实现 | 已接受要求明确，原入口在同条件下违反它。获准后修实现，留修前失败、修后原入口成功及相邻行为；不改判据来消掉失败。 |
-| 修表述、导航或断言 | 有更权威的已接受决定或消费者契约支持观察结果。指明错误的二级材料和应改之处，不借勘误改变承诺。 |
-| 移除 | 指名要退役的条款、行为或测试；核对决定、版本、消费者、旧数据与替代路径。授权或兼容证据不足只提议、暂缓执行。 |
-| 纳入规格 | 未规定但确有价值或依赖的行为先记观察。由负责人决定是否采纳及适用范围；获批后再同步规格、导航与验收。 |
+| Fix implementation | Active approved requirement is clear and the real entry violates it under identical conditions. Fix when authorized and record old-red, new-green, and adjacent outcomes. |
+| Fix wording, navigation, or assertion | A higher-authority accepted ruling or consumer contract supports the observed behavior. Pinpoint the stale secondary material without changing commitments under the guise of an erratum. |
+| Remove | Name the retiring clause, behavior, or test and verify decision, legacy data, and fallback path; defer if compatibility evidence or authorization is missing. |
+| Adopt into spec | Record useful undocumented or relied-upon behavior as observation first; update specs, navigation, and tests only after the owner approves adoption. |
 
-对一致、预期差异和未定项也逐条给结论。错误消息应指出真实失败的对象；若它建议某命令可恢复，先在获准的隔离副本制造该缺失，运行建议，从实际消费者读回内容，而非只看退出 0。最终在原工单列出要求/决定、观察证据、两项比较、处置对象与负责人、能签收和未测的范围。一次合格调查不能签成产品修复；只想建立未来必经的检查时，不必重做整次漂移评审。
+3. **Break it on purpose**
+   - **Fixing existing behavior**: In a discardable copy with identical starting state, input, and original assertion, run **old-red -> candidate-green -> revert-only-the-fix-red -> restore-green** (compile errors, startup crashes, or skips do not count; never swap in a weaker assertion on revert; if modifying an isolated copy is unauthorized, record the revert step as untested). Check a valid adjacent path too: if the fix may add everyday read or cache overhead, read [Why a Passing Fix Was Still Rejected](references/cache-review.md).
+   - **New feature (no legacy entry)**: Run both a triggering input and a valid non-triggering adjacent input. In an authorized isolated copy, **disable the newly added code branch** (not merely toggling a CLI/config flag) to verify the triggering case fails for missing the promised outcome while the adjacent case stays intact, then restore and rerun. Record `N/A` for legacy entry; if modifying a copy is unauthorized, record that counterfactual step as untested.
 
-**修复已有行为。** 固定输入、环境和原行为断言，在可丢弃副本记录 **旧版红 → 候选绿 → 只撤修复再红 → 恢复再绿**。每次从相同前置状态开始；夹具、构建或启动错误不算命中。再走一个合法相邻场景：若修复可能增加日常读取的工作量，见[原缺陷已修，为何仍退回候选](references/cache-review.md)。只签收到有证据的那一步；撤回时改验“文件存在”不能补足原来的内容断言。
+4. **Enforce completed runs and safe private-input replay**
+   - **Finish before recording; one full suite per machine**: Run only one full test suite at a time on a machine and never report `running`, `queued`, or `canceled` counts as passing. Name every pre-existing red test with its tracking issue instead of waving it off as "same on main." Before merging a PR, create a trial merge integrating the PR with current mainline, rerun, post the reviewed head commit SHA and results, and lock the merge head (e.g., `gh pr merge --match-head-commit`).
+   - **Redacted replay for private inputs**: When others must reproduce a bug driven by private data, replace text, paths, accounts, credentials, and IDs while preserving event order, missing-vs-empty distinctions, and pairing relationships—read [Relationship-Preserving Redaction](references/replayable-events.md). Mark `publicly reproducible` only after the same redacted input fails on old and passes on candidate.
 
-**新功能没有旧入口。** 以获批场景的可见结果为判据，在候选真实入口分别走应触发的输入和合法但不应触发的相邻输入。在获准的隔离副本只关闭新增行为，不改输入和判据：新增场景应因缺少所承诺的结果而失败，相邻行为应保持；恢复候选后再跑两者。例如新开关承诺“导出时多一列”，就从导出文件读列，关掉新增分支应只让开关开启的那一例失败。无旧入口记“不适用”；未获准破坏候选就记判据的这一步未验。
+## Required Receipt
 
-**要让别人重放涉及私密输入的缺陷。** 替换正文、路径、账号、凭据与标识，保留事件先后、缺失字段与空值的区别、重复及关联。若一段回复有多次回声，或工具调用要与返回配对，见[保留关系的脱敏样本](references/replayable-events.md)。用同一份允许披露的输入，在旧版与候选上重跑同一断言，旧失败、新通过才记“可公开复验”。其余结论注明哪些来自私人样本上的本地观察、哪些接收者可独立重跑，以及适用环境。
+```text
+Verdict | <Single-Session Review (Non-Blind) / Independent Blind Observation> | <Pass / Fix Impl / Fix Docs or Assertion / Remove / Adopt into Spec / Undetermined>: <one sentence>
+Evidence | version=<candidate & base SHA>; run=<commands & final exit codes>; broken-by-hand=<revert or branch-disable result>; adjacent=<result>
+Gaps | untested=<specific untested environments or "none">; pending-decision-from-<who>=<disputed item or "none">
+```

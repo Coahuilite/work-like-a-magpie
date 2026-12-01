@@ -1,8 +1,17 @@
-# 旧断言转绿，为什么还不能签收？
+# Why a Passing Fix Was Still Rejected
 
-Magpie [#1328 的缓存评审](https://github.com/yetone/magpie/pull/1328#issuecomment-6063617478)分开回答了两个问题：
+A previously failing assertion turning green proves only that the reported bug was fixed; it does not prove everyday normal paths escaped hidden overhead such as full-file re-reads, cache invalidation storms, or allocation spikes.
 
-1. **断言真的能抓到旧错误吗？** 评审者保留观测钩子，只换回旧的 `unchanged` 判断。同一时钟刻度内改写日志，`TestUsageSameTickRewriteIsNotCached` 又读到旧用量 10，而期望是 73；恢复候选后原断言通过。这支持正确性修复。
-2. **正常追加日志的代价变了吗？** 评审者沿真实时钟顺序，先读已有 4000 行的日志，追加、立即读，再在文件未变且已静置时读。首次修复在最后一次从头重读整份历史，索引版本从 2 变为 3，原有汇总和分页缓存随之失效。用量值正确，仍有证据要求修改这版候选。
+## Real-World Example: Correct Output, Rejected for Idle Re-Read Cost
 
-**在本项目作最小判别：** 维持原失败断言不变；选一条受同一改动影响的正常使用路径，只改变能触发额外工作的条件。比较真正相关的信号（如读取了哪些数据、缓存是否失效），别仅凭两次返回值相同就签收。签不签性能、以什么工作量或延迟为界，要看目标项目既有的承诺和负载；本例的行数和静置时间不是通用门槛。
+In Magpie's [cache review on PR #1328](https://github.com/yetone/magpie/pull/1328#issuecomment-6063617478), verification answered two separate questions:
+
+1. **Does the assertion actually catch the old bug?** Keeping the observation hook and swapping back only the old `unchanged` check caused `TestUsageSameTickRewriteIsNotCached` to fail on a same-tick log rewrite (reading stale usage `10` instead of `73`); restoring the candidate passed—confirming correctness.
+2. **Did normal append-only reading get more expensive?** Following real wall-clock order—reading an existing 4,000-line log, appending and reading immediately, then reading again after the file stayed unchanged and idle—the first candidate re-scanned the entire history on the idle read, bumping the index version and invalidating summary and pagination caches with massive extra allocations. Despite returning the right numbers, the PR was sent back for revision.
+
+## Minimal Check in Your Project
+
+1. Keep the original failing assertion unchanged and complete `old-red -> candidate-green -> revert-fix-red -> restore-green`.
+2. Pick one **high-frequency normal path** sharing the same cache, index, or reader, and trigger the condition that could cause extra work (idle re-read, incremental append, repeated polling).
+3. Measure the workload signal that actually matters (bytes read, cache hits/invalidations, allocations, latency) rather than signing off solely because two return values match.
+4. Whether to reject and where to set the threshold depend on the target project's own commitments and workload; the line count and idle duration above illustrate the method, not universal limits.

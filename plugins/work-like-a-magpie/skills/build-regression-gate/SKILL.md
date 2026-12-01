@@ -1,21 +1,53 @@
 ---
 name: build-regression-gate
-description: 某类事故能稳定判定、但常用开发或 CI 入口会漏跑检查时，建立长期回归门禁，用真坏、合法近似和恢复检验失败能否传到调用者。
+description: Turn a reliably checkable recurring failure or a bypassed local/CI check into a mechanical regression gate or pre-publication leak guard, proven end-to-end with good, bad, bypass, and recovery runs. Do not use for one-off scope triage or replacing full spec reviews.
 ---
 
-# 要拦住下一次，而不只是这次能测出来
+# Catch the Next Failure Mechanically, Not Just This One
 
-取一次可复现的事故、项目接受的义务（OpenSpec requirement 或自有契约/决定）、开发者真正使用的本地命令或 CI 事件。先说清什么输入会给哪个用户造成什么错误、什么相似输入仍然合法。单次事故即可有机械判据；尚未裁定的偏好或无法重现的实机现象留给人判断。
+## When to Skip
 
-1. **选独立、便宜且能判别的裁判。** 优先复用已有验证器、编译/打包命令或正确断言；让它检查消费端结果。不要用产生错误的同一个函数生成期望。修当前版本与把检查列为常用入口的必经项是两个决定。
-   - 索引或摘要若能由源文件确定生成，只维护来源；沿用项目的生成命令和陈旧检查。只改来源、不重建时，检查应指出过期；重建后应通过。两份字节相同能证明产物已同步，内容是否正确仍看独立的消费者。
-2. **找到漏跑的那一层。** 从实际入口追到检查，核对过滤条件、跳过选项和子进程状态怎样到达最外层。检查器单跑会红，日常改动却能绕过时，按[两次漏检为何选了不同入口](references/where-the-check-runs.md)找接入点：谁最早能处理失败，谁的常用命令能以可接受的代价覆盖它？只读评审给接线建议；获准实施才接入，遵守项目的测试和 CI 限制，改云端或分支保护另需相应权限。
-3. **在隔离副本走原入口。** 取合法相似输入、历史坏例或受控破坏，记录命令／事件、输入版本、最外层退出状态和指向具体对象的诊断。让同一坏例走一次绕过检查的对照。恢复时若报错给了修复命令，**就在同一失败现场按提示的目录和命令操作**。重跑常用入口，从真正的消费者读回恢复后的结果。另用手工方法修好，只能记“已恢复，提示命令未证实”。
+Skip building a mechanical gate for one-off, non-reproducible real-device glitches or undecided product preferences—leave those to human judgment.
 
-交付 **义务与来源 → 接入点及触发条件 → 好例/坏例/绕过/恢复回执**，附反馈代价、已知误拦或漏放、未覆盖环境，以及何时应撤除或被更权威的检查替代。只跑本地就只签本地；CI job 失败和合并被分支保护阻止分别取证。若要宣称跨项目有效，用独立项目的真实正反输入与原做法对照，不照抄原项目的白名单和阈值。
+## Authority & Stop Redlines (Check First)
 
-## 这次会新增或改变可披露的材料吗？
+- **Fix approval does not auto-approve wiring a gate**: Fixing the current bug and making a check mandatory in local commands or CI are **two separate decisions**. Read-only reviews deliver the bypass point and proposed wiring plan only; wire the gate only when implementation is explicitly authorized.
+- **Allow authorized internal harness/CI edits, but guard remote control planes**: Inside an explicitly authorized gate-implementation task, internal agents may edit local test harnesses or CI workflows as needed (backed by four-way run evidence and static linting), while modifying cloud branch protection, release signing secrets, or pushing remotely requires separate explicit authorization.
+- **Zero real credentials on normal regression and untrusted paths**: Normal regression gates, export checks, and untrusted external code must never touch real credentials, private samples, or release tokens. Run private checks separately inside an explicitly authorized isolated environment.
 
-普通行为回归只覆盖这次实际触及的入口与输出。若变更会新增或改变可披露的内容、接收者或发布路径，再逐项查**受影响的出口**：可能是提交正文与 diff、issue/PR、测试失败输出、CI 日志、截图、录像或下载附件。记录实际会发送什么、谁能看到。文本检查不能读视频画面；预览能拦测试密钥，也不能替提交和日志背书。
+## Steps
 
-选择后果明确且可稳定检查的一条出口，在**交给发布者之前**检查实际待发送内容。优先在临时用户目录用合成数据生成；普通回归及不受信任的贡献代码不接触真实凭据、私人样本或发布令牌。需要私有验证时另在获准环境执行。用虚构测试密钥走一次真实入口：最外层非零、中止交付、错误只报位置和处理方式，不回显命中内容；替换后同入口产出可读的正确制品。注明能识别什么、会漏过什么、哪些相关出口尚未覆盖。已有 CI 可复用同一命令；小项目只有本地导出，就保护本地导出。
+1. **Pin the incident, obligation, and valid-input boundary**
+   - Anchor on one reproducible incident and an accepted project obligation (native contract, approved ruling, or OpenSpec requirement if the project uses OpenSpec).
+   - State clearly what bad input harms whom and what valid near-match input must still pass. If a check flakes intermittently, diagnose shared state or timing root causes before adding a gate.
+
+2. **Choose a cheap, independent, hard-to-game oracle**
+   - Reuse existing validators, build/bundle commands, or consumer readback assertions first; never use the buggy function itself to compute expected output.
+   - **Avoid gameable metrics**: Measure functional code or observable consumer outcomes (such as excluding comment-only bytes or asserting consumer readback) instead of superficial counts that incentivize deleting comments to pass.
+   - **Derive allowlists from code**: When legitimate exemptions are needed, derive them automatically from source registries or config rather than maintaining a parallel hand-written whitelist that rots out of sync.
+   - **Guard derived indexes against staleness**: For indexes or summaries deterministically generated from source files, edit only the source files (never hand-edit generated outputs); changing a source without regenerating must fail the check, rebuilding must pass, and content correctness still relies on an independent consumer.
+
+3. **Move the check into the entry point changers already run**
+   - Trace from everyday developer commands or CI triggers down to the checker, verifying that filters, skip flags, and subprocess exit codes propagate cleanly to the outermost caller.
+   - If a cross-module guard keeps getting missed by package-local runs, place a lightweight twin guard directly inside the package or shared test harness changers actually run. For choosing between local and CI entry points, read [Why Two Missed Checks Chose Different Entry Points](references/where-the-check-runs.md).
+
+4. **Deliver verification matched to your authorization branch**
+   - **Read-only review branch**: Deliver obligation source, bypass point, proposed wiring entry, expected feedback cost, and known blind spots (no four-way implementation runs required).
+   - **Authorized implementation branch (in an isolated copy via the real entry)**: Run all four checks through the actual everyday command:
+     1) **Good case**: valid near-match input passes;
+     2) **Bad case**: historical bad input or controlled fault exits non-zero at the outermost caller with a diagnostic naming the exact offender;
+     3) **Bypass control**: the same bad input passes when routed through the old entry or with the new check disabled;
+     4) **Recovery**: if the error recommends a repair command, **run that exact command from the exact directory instructed on the failed copy**, rerun the everyday entry, and read back the restored result from the real consumer (fixing manually only proves data recovery, leaving the hint command unverified).
+   - Sign off only the layer actually tested—local green never proves CI or branch protection. Claiming cross-project effectiveness requires testing real positive/negative inputs on an independent project without copying thresholds blindly.
+
+5. **Add a pre-publication outlet check whenever outbound or publicly visible outputs change**
+   - Audit every affected outlet (commit body & diff, issue/PR, test logs, exported attachments, screenshots, or recordings): what is actually sent and who can see it (text scanners cannot inspect video frames, and one outlet check never covers others).
+   - Validate the exact outgoing payload before it reaches the publisher, using a temp directory and synthetic data—never trigger a real external publication during testing. Run a fictitious canary secret through the real entry: outermost exit must be non-zero, delivery aborted, and the error must report location and remedy **without echoing the matched secret**. After replacing the canary, the same entry must produce a valid readable artifact; list all other outlets still uncovered. Reuse the same command in CI where available, or guard local export first in small projects.
+
+## Required Receipt
+
+```text
+Verdict | <Read-Only Wiring Plan / Local Gate Landed / CI Gate Landed>: <failure caught & entry wired>
+Evidence | obligation=<clause or issue>; runs=<good/bad/bypass/recovery exit codes, or "bypass & plan above" for read-only>; consumer-readback=<result or "N/A (read-only)">
+Gaps | cost-and-blindspots=<latency/false-positives/uncovered-outlets>; retirement=<when to remove or replace>
+```

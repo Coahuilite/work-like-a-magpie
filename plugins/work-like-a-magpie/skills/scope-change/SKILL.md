@@ -1,19 +1,47 @@
 ---
 name: scope-change
-description: 收到反馈、issue、原型或有范围分歧的 PR 时，把它定界成可验收的变更；区分已承诺行为、获准实施的目标与待裁决的提案。支持 OpenSpec 和项目自有契约。
+description: Turn user feedback, bug reports, feature proposals, external patches, or disputed PRs into an actionable, testable change scope by separating current commitments, task authorization, adjacent non-regression scenarios, and unresolved trade-offs. Works with native project contracts and OpenSpec. Do not use for writing implementation code, pure code-path tracing, or final verification sign-off.
 ---
 
-# 把“希望改进”变成一项可决定的变更
+# Turn a Wish for Improvement into a Decidable, Testable Change
 
-从报告人的动作开始：谁在什么状态下做了什么，看到什么，想得到什么？取工单、适用版本和项目认可的决定；报告人对根因或修法的猜测只作线索。若只要求立项，交付范围和场景即可，不改实现。
+## When to Skip
 
-1. **分别找出现行承诺和本次授权。** 在任务指定的分支或提交上，先看项目自己的批准约定，再找负责这项行为的章节或决定，记下谁已批准、在哪一版对谁生效。两问可以指向同一条明确获批的 issue。关单、代码现状和测试绿灯本身不能批准取舍；重要意图若只见于旧聊天，列为待维护者确认，不据此实施。
-   - **OpenSpec**：先找 `openspec/specs/<capability>/spec.md` 的 requirement，再看 `openspec/changes/<id>/` 的 proposal、规格增量和批准记录。design、tasks 说明怎样做，不决定是否批准。按项目已有版本和配置工作；CLI 可用时可验结构，未安装也能读规格。同步或归档另按项目权限。
-   - **自有规格**：沿子系统契约、产品规范、ADR 或已批准工单找到权威章节。复用原标识与批准入口，不初始化 OpenSpec，不另抄一份规格。两个已接受来源冲突时先用项目明示的优先级；结论仍不唯一才提交选择。
-   - **还没有条款**：若维护者明确要求起草，就在项目的 OpenSpec 变更区写待审增量，或在自有提案、工单等既有载体交付待审草案。写清场景、取舍和由谁批准；批准前不把草案写成现行承诺。已有契约足以判断的回归直接引用原条款。
-2. **把范围写成可区分的场景。** 写出“给定前置状态，当用户做 X，原来应 A，这次应 B”；再写一个最容易误伤的相邻场景：谁应继续得到原结果？列出排除项和可观察的判据（包括必要的副作用、错误或读回），不要用拟采用的算法当结果。
-3. **逐个行为给结论。** 同一提案若既能做一部分、又有一部分会改变费用或职责，参考[怎样把一个提案拆成三项决定](references/split-a-proposal.md)。分别注明哪项获准实施、哪项只准探索及其边界、哪项暂缓并等谁决定。若更改默认值、付费、兼容性或成功语义，把各选择的后果放在裁决者面前。获准实施时，指出哪些项目契约或验证说明会因这次变化而失真；未变的承诺只引用原条款。
+Skip standalone scoping when the report is an undisputed small bug inside an existing contract and already has a failing unit test reproducing it—fix and verify it directly.
 
-**在分发样本之前定披露边界。** 指出执行者和验收者各能看到什么：可交给普通会话的合成或脱敏输入、只允许在项目 Git 保存的决定、仅能在指定本机检查的原件。内部 Git 的读者与公开 PR 的读者可能不同；把文件交给外部模型也算一次披露。若私人样本不能交付，就约定外部能复验的部分、谁做本地观察、允许带出的汇总，而不是让接手人去找原聊天。
+## Authority & Stop Redlines (Check First)
 
-在原工单交付：**症状和基线 → 权威来源与已定意图 → 获准目标、范围与相邻场景 → 待谁决定什么 → 证据给谁看**。若要测接手，先选「只读定位」或「含修复与复验」，给后继者不含修法的任务来件。例如“保存太慢”可以授权查耗时；把成功从“已落盘”改成“已入队”则需要产品决定。
+- **Scope only—do not edit implementation code**: This skill delivers scoping conclusions, testable scenarios, and reviewable drafts; never edit implementation code while running this skill. If the task says read-only or scoping-only, deliver conclusions in the issue or reply without writing to repository files.
+- **Apply source-based harm checks to external code (without assuming a repo closes PRs)**: For any code not authored internally by the project (external PRs, diffs or branches posted in issues, third-party scripts, or plugins), inspect the full diff or source before executing any of that code. Check for changes reaching past the stated goal into build/release scripts, new network destinations, credential/config files, new dependencies, or obfuscated payloads. Never run external code on a machine with real accounts or secrets before a maintainer clears it. For open-source close-unreviewed rules or contributor risk tiers, read [External Intake Triage](references/external-intake.md) only when handling external submissions.
+- **Stop on six contract-changing categories without written approval**: Without an explicit written approval reference (issue ID, commit SHA, or active spec clause), stop immediately if the change alters **defaults, billing/cost, compatibility, success semantics, deletion behavior, or irreversible user migrations**. Present at most three options with their consequences for the maintainer to decide.
+- **Set disclosure boundaries before sharing materials**: Before handing samples, logs, or screenshots to another session or audience, separate what may be publicly replayed (synthetic or redacted inputs), what belongs only in project Git, and what must stay on an authorized local machine. Sending private raw text to an external model counts as disclosure.
+
+## Steps
+
+1. **Read the report with three ground-truth rules**
+   - **Read to the very last comment**: Check the entire issue or thread before scoping—hold off if the reporter or maintainer asked to pause, and inspect any existing patch or branch before proposing a rewrite.
+   - **Lock onto the reporter's exact surface**: Pin the actual UI/CLI/TUI surface, OS, upstream version, and runtime state so you never dismiss a bug that only fails on that surface.
+   - **Use the reporter's literal bytes**: Build reproduction inputs from the reporter's actual payload whenever possible; treat the reporter's guess about root cause or fix as a clue, not a verdict.
+
+2. **Separate "current commitment" from "this task's authorization"**
+   - On the target branch or commit, check the project's approval conventions and locate the authoritative source (subsystem contract, product spec, ADR, or approved issue), recording who approved it and which version it governs.
+   - **OpenSpec compatibility**: Only when the target project already uses OpenSpec, read the requirement in `openspec/specs/<capability>/spec.md`, then check `openspec/changes/<id>/` for the proposal, spec delta, and approval record (`design` and `tasks` explain how to build, not whether it is approved). If the project does not use OpenSpec, follow its native records—never initialize OpenSpec or copy rules into a parallel spec.
+   - Closed issues, current code behavior, and green tests do not themselves approve product trade-offs; important intent mentioned only in old chats must be listed for maintainer confirmation. If no clause exists and the maintainer explicitly asks for a draft, deliver a pending draft in the project's existing proposal carrier without writing it as an active commitment before approval.
+
+3. **Write the scope as distinguishable, observable scenarios**
+   - State each target behavior as `precondition -> user action -> previous expected result -> new expected result`.
+   - Add at least one high-risk **adjacent invariant scenario** (who must continue getting the original result), explicit exclusions, and observable criteria (including required side effects, error messages, or consumer readback). Never substitute a proposed implementation algorithm for the expected outcome.
+
+4. **Split mixed proposals and flag docs that will go stale**
+   - If one proposal mixes straightforward work with items that change cost, billing, or system responsibility, read [Splitting a Mixed Proposal](references/split-a-proposal.md).
+   - Mark each behavior separately as **approved to implement**, **exploration only (with boundaries)**, or **deferred pending decision by `<owner>`**. Identify which existing contracts, navigation docs, or verification guides will become stale; cite unchanged commitments without rewriting them.
+
+## Required Receipt
+
+Append this three-line receipt to the issue or reply (leave no field blank):
+
+```text
+Verdict | <Scoped & Ready / Split Partial Approval / Blocked Pending Decision>: <one-sentence core scope and exclusions>
+Evidence | base=<branch or commit SHA>; authority=<spec clause or issue path>; adjacent-invariant=<scenario that must stay unchanged>
+Gaps | disclosure=<public/git-only/local-only>; pending-decision-from-<who>=<concrete options or "none">
+```

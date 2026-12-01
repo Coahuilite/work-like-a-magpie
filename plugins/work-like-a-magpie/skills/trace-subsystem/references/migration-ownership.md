@@ -1,10 +1,20 @@
-# 同一个供应商，为何改了内置实现却修不到用户？
+# Who Handles the Request Before and After Migration?
 
-Magpie [#889 的走查](https://github.com/yetone/magpie/pull/889#issuecomment-5991525672)核对的是请求在**该订阅的迁移状态下**会去哪里。[当时的子系统契约](https://github.com/yetone/magpie/blob/390db187c155c2f3fcf72dfb299cf9c0ca27ed9e/docs/subsystems/provider-plugins.md)给出了两个可区分的状态：
+When legacy implementation code remains in the repository while some or all users have moved to a new implementation (such as an external plugin or new runtime), searching by function name makes it easy to edit dead code that never runs for affected users.
 
-- 在 `migrations.json` 中状态为 `plugin` 时，`provider.Moved(id)` 为真。插件账号的请求从 `Provider.Do` 经账号的 transport 到 `plugin.Fetch`，由社区插件处理上游请求，绕过同名内置适配器。网关分派、迁移记录和插件宿主仍归主仓。
-- 状态为 `back` 时，该订阅已交回内置实现。只在这条路上成功，不能给已迁移用户的请求签收。先查受影响账号的状态，再按故障发生在分派、宿主还是上游选改动位置。
+## Real-World Example: Dual Ownership for the Same Provider
 
-**另一个人照着跑，才发现导航里的命令也有问题。** 文档原先把 HOME 换到临时目录；试跑发现，未固定的 GOPATH 会把自动下载的 Go 工具链留在那里，只读文件又妨碍清理。修订后，[维护者按文档实跑](https://github.com/yetone/magpie/pull/889#issuecomment-5993257539)：临时 HOME 能清掉，provider、gateway 通过；plugin 包在负载下失败过一次，单跑通过。这三项结果应分别记录。
+In Magpie's [walkthrough on PR #889](https://github.com/yetone/magpie/pull/889#issuecomment-5991525672), review began by checking **which migration state the account was in** before locating the active code (see the [subsystem contract at that snapshot](https://github.com/yetone/magpie/blob/390db187c155c2f3fcf72dfb299cf9c0ca27ed9e/docs/subsystems/provider-plugins.md)):
 
-**在你的项目，先做一个对照。** 从同一用户动作出发，写下选择状态的来源，找一个确实会走另一实现的状态，两边各看一次分派和输出。中断时可这样续办：“已排除旧适配器：本次分派记录指向插件。剩宿主传参或插件处理两种解释；下一步对照宿主交出的输入与插件返回值。”这是 AP 的交接写法。状态名、实现归属和能运行的命令取决于目标版本；固定旧版本、隐藏答案的冷启动测验也是 AP 的设计，不是 #889 的做法。
+- **Moved-to-plugin state**: Once the routing predicate evaluates true, requests flow through gateway dispatch and the account's transport into the plugin host, which delegates upstream calls to the community plugin—bypassing the same-named built-in adapter in the main repo. Dispatch, migration records, and the plugin host itself still belong to the main repo.
+- **Built-in state**: Requests hit the legacy built-in code only here. Passing on the built-in path does not sign off migrated users; conversely, bugs in host parameter passing or migration state storage cannot be blamed blindly on the external plugin.
+- **Version-evolution warning**: Later Magpie versions retired multiple built-ins (adding a `retired` state where "moved or retired" routes to the plugin, removing the rollback path). Always verify state names, routing predicates, and runnable commands against the **target version's source** instead of copying historical state names.
+
+The [live rerun on #889](https://github.com/yetone/magpie/pull/889#issuecomment-5993257539) also showed that verification commands themselves must be test-driven: swapping `HOME` to a temp directory without pinning Go caches caused tests to download toolchains into read-only temp folders that resisted cleanup. After fixing the command, the maintainer recorded three separate outcomes: `provider` and `gateway` passed, while `plugin` failed once under load and passed solo.
+
+## How to Run This Contrast in Your Project
+
+1. Fix one user action and locate the authoritative state that selects the implementation (config file, registry, or database column).
+2. Pick at least two distinct states (such as legacy path vs. migrated/retired path) and trace each: `who dispatches -> who executes -> what residual role the old code still plays`.
+3. If authorized to place a reverse signpost comment inside a misleading legacy file, name the current active owner, switching condition, target repo/module path, and what the remaining old code still does.
+4. When handing off an interrupted investigation, state what is ruled out and the next discriminating check—for example: *"Ruled out legacy adapter: current routing state points to the plugin. Remaining hypotheses are host argument marshaling vs. plugin handling; next step is comparing host input against plugin return value."*
