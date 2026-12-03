@@ -1,5 +1,15 @@
 # 本地签收 · work-like-a-magpie
 
+## 0.6.0 · 防跳过：动手前封存与经验对照、有条件放行回复核者、技能时机表
+
+**插件双包（EN/ZH 对称，仍为 19 文件/包、6 项技能）。** `gate-spec-merge` 的触发时机从“合入前”前移到“要修订权威规格时、动手之前”：首次编辑目标文件前须把带时间戳的 `ΔSpec` 封存到仓外，事后补写不算；实施宜用独立 `delta/<topic>` worktree，可降级为独立分支或隔离副本并写明原因；派盲包须先拷贝再剥离 `.git`；`MERGED` 前核验主工作树除候选外无其他未提交改动，否则退回 `HOLD`；回执新增封存时间戳与实施位置。`scope-change` 逐行为标注是否修订规格，修订型行为封存前不得开工，回执新增 `规格修订`。`curate-project-memory` 在实施、提交、推送、发布或交接收口前按经验条目适用条件逐条对照，回执新增 `经验对照`；`commit-hygiene.md` 写明任务已授权本地提交且能明确归类时代理直接拆分。`verify-change` 规定其他复核者给出有条件放行时，补证须交回原复核者或同级新复核者改判，最终回执的候选须等于待交付提交。两项可选门禁轻检查均注明接线须另获授权。双语 README 增加可放进目标仓 `AGENTS.md` 的常驻时机表（不新增路由技能），流程图中进入闸门的入口从验证之后移到定界之后。
+
+**本仓 `AGENTS.md`。** 降噪重写（现行硬规则全部保留）；新增本仓技能时机表、语义化版本规则与“规则能定的直接做”自治总则；主验收明确为 Agent Plugins 静态测试，Codex 发现回执与 `agy plugin validate` 降为可选宿主抽检。
+
+**过程与验证。** 开工前在仓外封存 `ΔSpec` rev1（D1–D9），改 `AGENTS.md` 前补封 rev2（D10）；全部改动在独立 `delta/0.6.0-anti-skip` worktree 完成，主工作树停在基线。`node ./acceptance/check-format.mjs` 退出 0；`node --test ./acceptance/scripts.test.mjs` 67/67 通过。物理剥离盲观察共 6 轮（前 4 轮同系列模型，后 2 轮 Sonnet；Codex 观察者因本机权限拦截未能启动）：每轮均确认 D1–D10 全部落地；Round 1 揪出 AGENTS 降噪误删的黄区“双语与盲态校对”等边界、混入的未批扩展（红区含 `git push`、`scripts.test` 必跑范围扩大）以及 `gate-spec-merge` 描述中英语义相反，均已修复；之后各轮的阻塞项主要是修补时自行加出的细节引发的一致性问题，最终删回 `ΔSpec` 范围。最后一次删减（移除自行添加的“主工作树实施”细则与混合工作树拆提交句）未经盲审，经维护者书面豁免。基线 L3 提交在实施期间仅改写说明（去掉协作者尾注，树对象不变，`922dd45` → `4974f4b`），合回前核验内容未漂移。
+
+**未测范围。** 未刷新 `codex-skills-0.6.0*.json` 宿主发现回执（可选抽检）；未用真实代理按新描述实测自然路由（路由仅由盲观察者静态推断）；未在外部目标仓演练 delta worktree 与经验对照流程；未跑 `--schema` 官方 Schema 校验。下方历史版本回执仅代表各自旧版，不为 `0.6.0` 背书。
+
 ## 0.5.0 · 提交规范化、拆提交正反例与本仓 `commit-msg` 机械门禁
 
 **`curate-project-memory` 提交规范升级与一层参考（EN/ZH 对称，19 文件/包）。** 在中英双包 [curate-project-memory (EN)](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) 与 [curate-project-memory (ZH)](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) 中：更新 `description` 覆盖准备、拆分与撰写规范的 Git 提交记录；新增「提交必须原子且清晰，不得混装或编造」红线；在步骤 3 给出 `<type>(<scope>): <一句话说明>` 与固定四段式正文骨架（`触发来源 / 变更与取舍理由 / 实跑验证 / 未测范围`，明确目标仓既有格式优先级与默认跟随历史语言）；新增对称一层参考 [commit-hygiene.md (EN)](../plugins/work-like-a-magpie/skills/curate-project-memory/references/commit-hygiene.md) / [commit-hygiene.md (ZH)](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/references/commit-hygiene.md) 收录拆提交判据、反例/正例对照与 Squash/Merge/Amend 重写纪律。同步在 [build-regression-gate/references/where-the-check-runs.md (ZH)](../plugins/work-like-a-magpie-zh/skills/build-regression-gate/references/where-the-check-runs.md) 与其英文版增补“获维护者授权后接入本地 `commit-msg` 钩子与可选 CI”的四组验真指引。

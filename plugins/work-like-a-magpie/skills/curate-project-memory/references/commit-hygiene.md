@@ -12,6 +12,8 @@ Split a working tree into separate commits whenever it mixes distinct change cat
 
 **When an atomic commit is justified**: Combine changes into one commit ONLY when splitting would break compilation or violate tight coupling (for example, renaming a symbol together with its required call sites), and **explicitly explain why it could not be split under `Rationale`**.
 
+**Who decides how to split**: When the task already authorizes local commits and the criteria above classify the changes clearly, the agent splits and commits them directly without asking the user (read-only tasks still deliver only the proposed split); only when the criteria do not cover a change, or a change fits two categories and the classification is ambiguous, list the proposed split (files and subject per commit) for the owner to confirm.
+
 ## Bad vs. Good Commit Examples
 
 ### Bad (Bundled, Vague, Untraceable)

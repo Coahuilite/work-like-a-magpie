@@ -1,6 +1,6 @@
 ---
 name: curate-project-memory
-description: Prepare, split, and author structured Git commit messages, trace past decisions, correct stale handoffs, decide which docs must update alongside a change, or distill incidents into lasting lessons and standards. Covers single-source-of-truth lookup, commit splitting and message hygiene, event-driven memory hygiene, and pre-commit diff audits. Do not use for upfront scope triage, break-on-purpose verification, or running an end-to-end blind spec-delta merge gate.
+description: Prepare, split, and author structured Git commit messages, or check the applicability conditions of the project's existing lessons (e.g., LESSONS.md) before implementing, committing, pushing, releasing, or closing out a handoff; also use to trace past decisions, correct stale handoffs, decide which docs must update alongside a change, or distill incidents into lasting lessons and standards. Covers pre-action lesson matching, single-source-of-truth lookup, commit splitting and message hygiene, event-driven memory hygiene, and pre-commit diff audits. Do not use for upfront scope triage, break-on-purpose verification, sealing a spec delta before amending an authoritative spec, or running an end-to-end blind spec-delta merge gate.
 ---
 
 # Make the Next Clean Checkout Answer "Why"
@@ -34,6 +34,8 @@ You MAY skip memory curation for pure scratch explorations that will not enter G
 
    Personal memory, old chats, and historical summaries are search clues only. When they conflict with current project files, name the exact obsolete claim and cite the active clause and version.
 
+   **Match lessons before acting**: Before entering implementation, commit, push, release, or handoff closeout, open the project's existing lessons file and compare each lesson's applicability condition against this action one by one; you MUST follow every matched lesson and record the matched entries in the receipt's `lessons-matched` field, or write `none-matched` (or `no-lessons-file` when the target repository has none; write `N/A` when this run only traces history or otherwise takes no action). You MUST NOT substitute a blanket "already read" claim for the item-by-item comparison.
+
 2. **Decide whether documentation updates with this change**
    - When responsibilities, interfaces, state transitions, compatibility, failure semantics, or verification entry points change, update the owning file in the **same change**.
    - For pure internal refactors, or fixes restoring an already-documented commitment with unchanged external contracts and verification entry points, leave docs untouched (`no-doc-change`).
@@ -58,6 +60,6 @@ You MAY skip memory curation for pure scratch explorations that will not enter G
 
 ```text
 Verdict | <Docs & Memory Synced / Promoted & Shrunk Old Lesson / Text-Only Proposal>: <one sentence>
-Evidence | base-and-diff=<commit SHA, diff range, or artifact version>; decision-chain=<clause->ruling->commit>; hygiene=<added/promoted/shrunk/retired-with-pointer/no-doc-change>
+Evidence | base-and-diff=<commit SHA, diff range, or artifact version>; decision-chain=<clause->ruling->commit>; hygiene=<added/promoted/shrunk/retired-with-pointer/no-doc-change>; lessons-matched=<matched entries / none-matched / no-lessons-file / N/A (no action taken this time)>
 Gaps | local-only=<items & authorized acquisition procedure or "none">; pending-auth-or-decision-from-<who>=<e.g. gate-wiring/push/new-file/contract-change or "none">
 ```

@@ -1,6 +1,6 @@
 ---
 name: gate-spec-merge
-description: 'Run a transactional spec-delta merge gate before merging approved spec deltas (ΔSpec) back into a baseline authoritative spec (Spec₀): seal intent before implementation, collect an isolated blind observation (ΔObs), reconcile both missing approved changes (ΔSpec \ ΔObs) and unapproved side effects (ΔObs \ ΔSpec), and decide HOLD, READY, or MERGED under a <=3-session agent cap. Do not use for routine single-change code verification, upfront scope triage, or ordinary commit and lesson maintenance.'
+description: 'Start using this when about to amend an authoritative spec (including plugin or skill rule files), before the first edit rather than waiting until the change is finished and awaiting merge, to run a transactional spec-delta merge gate: seal the approved spec delta (ΔSpec) outside the repo before implementing it, then collect an isolated blind observation (ΔObs), reconcile both missing approved changes (ΔSpec \ ΔObs) and unapproved side effects (ΔObs \ ΔSpec), and decide HOLD, READY, or MERGED under a <=3-session agent cap before merging back into the baseline authoritative spec (Spec₀). Do not use for routine single-change code verification, upfront scope triage, or ordinary commit and lesson maintenance.'
 ---
 
 # Prove Spec Deltas Round-Trip Before Archiving Them into Spec₀
@@ -20,13 +20,14 @@ You MAY skip this transactional spec-merge gate for routine bug fixes inside an 
 
 ## Steps
 
-1. **Seal baseline `Spec₀@ver` and approved `ΔSpec@rev` BEFORE implementation**
+1. **Seal baseline `Spec₀@ver` and approved `ΔSpec@rev` BEFORE any edit**
    - Pin the exact baseline authoritative spec version (`Spec₀@ver`) and compile only written-approved change deltas (`ΔSpec@rev`), itemized by observable behavior (`D1..Dn`, not file count). List protected adjacent invariants separately and exclude every unapproved draft.
-   - Store the sealed `ΔSpec` outside any directory or context that the Blind Observer will ever receive. For partial merges, include ONLY sub-deltas that are separately approved and independently deliverable.
+   - Before the first edit to any target file, write the sealed `ΔSpec` with its sealing timestamp to a location outside the repository and outside any directory or context that the Blind Observer will ever receive. A delta written after the fact, or agreement reached only in chat, does not count as sealed in advance; you MUST NOT edit target files until sealing is complete. For partial merges, include ONLY sub-deltas that are separately approved and independently deliverable.
+   - Repositories with commit gates MAY add one light check (wiring it requires separate gate-wiring authorization): a commit touching authoritative spec paths must cite the sealed `ΔSpec` revision and sealing timestamp in its body.
 
-2. **Implement the candidate and build a physically blinded handoff**
-   - Complete implementation and pass deterministic local checks in a clean working tree or dedicated worktree.
-   - Package the observer handoff by physically stripping `sealed ΔSpec`, `Spec₀` authoritative docs, Git history/remotes, review notes, and author explanations. Provide ONLY the candidate artifacts (or pre-change and candidate black-box snapshots), real entry points, runtime environment, permitted inputs, and disclosure bounds.
+2. **Implement the candidate (SHOULD use a dedicated delta worktree) and build a physically blinded handoff**
+   - You SHOULD open a dedicated `delta/<topic>` worktree from the clean baseline commit to hold every change, keeping the main working tree parked on `Spec₀`. Heavy repositories (large build caches, submodules) or environments that forbid freely adding or removing worktrees MAY fall back to a separate branch or isolated copy, recording the reason in the receipt. The candidate MUST pass deterministic local checks.
+   - A worktree's `.git` still points back to the main repository history: before dispatching to the observer, you MUST copy the candidate into a fresh directory and strip it there, and MUST NOT hand over the worktree itself. Physically strip `sealed ΔSpec`, `Spec₀` authoritative docs, Git history/remotes, review notes, and author explanations. Provide ONLY the candidate artifacts (or pre-change and candidate black-box snapshots), real entry points, runtime environment, permitted inputs, and disclosure bounds.
 
 3. **Collect and lock the sealed Blind Observation (`ΔObs`)**
    - Launch `1 Ephemeral Blind Observer` in a fresh history-free read-only session against the blinded package. The observer exercises permitted entry points and records observed behaviors, side effects, untested bounds, and evidence tiers (`observed-run`, `source-inferred`, `untested`) in its own words, then returns the Blind Observer Observation Receipt and exits.
@@ -40,9 +41,9 @@ You MAY skip this transactional spec-merge gate for routine bug fixes inside an 
      - Also record **`Matched`**, **`Conflict`**, and **`Undetermined`**.
 
 5. **Issue the Merge-Gate decision (`HOLD`, `READY`, or `MERGED`)**
-   - **Issue `HOLD`**: Mandatory whenever any `ΔSpec \ ΔObs [Missing Impl]` item, any unwaived required `ΔSpec \ ΔObs [Untested]` item, any unapproved `ΔObs \ ΔSpec` item, any `Conflict`, any `Undetermined` item, or any broken adjacent invariant remains open; list every blocker explicitly. Fix or obtain written maintainer ruling (re-sealing `ΔSpec@rev+1` if approved scope changed), then re-run blind observation on the updated candidate.
+   - **Issue `HOLD`**: Mandatory whenever any `ΔSpec \ ΔObs [Missing Impl]` item, any unwaived required `ΔSpec \ ΔObs [Untested]` item, any unapproved `ΔObs \ ΔSpec` item, any `Conflict`, any `Undetermined` item, any broken adjacent invariant, or a failed pre-`MERGED` main-working-tree check remains open; list every blocker explicitly. Fix or obtain written maintainer ruling (re-sealing `ΔSpec@rev+1` if approved scope changed), then re-run blind observation on the updated candidate.
    - **Issue `READY`**: Permitted only when `Missing Impl`, unwaived required `Untested`, and unapproved `ΔObs \ ΔSpec` are all zero (any written maintainer scope waiver for an untested item MUST be recorded with its approval ID), zero conflicts or undetermined items remain, and adjacent invariants hold.
-   - **Issue `MERGED`**: Permitted only from `READY` AND with separate explicit archive authorization. Verify `Spec₀@ver` has not drifted since Step 1, write the merged authoritative spec, and read back the active spec text from the consumer view to confirm accuracy (if readback fails or `Spec₀` moved, revert to `HOLD` and do NOT mark `MERGED`).
+   - **Issue `MERGED`**: Permitted only from `READY` AND with separate explicit archive authorization. Verify `Spec₀@ver` has not drifted since Step 1; also verify the main working tree has no uncommitted change other than this candidate (`git status --porcelain` lists only the candidate's files, and is empty when implementing in a worktree or copy). If not satisfied, revert to `HOLD`; you MUST NOT clean up or revert others' changes yourself. Then write the merged authoritative spec, and read back the active spec text from the consumer view to confirm accuracy (if readback fails or `Spec₀` moved, revert to `HOLD` and do NOT mark `MERGED`).
 
 ## Required Receipts (Two Separate Formats)
 
@@ -58,6 +59,6 @@ Bounds | contamination=<step & clue or "none">; untested=<unexercised paths/envs
 
 ```text
 Verdict | <2-Session / 3-Session> | <HOLD / READY / MERGED>: <one-sentence merge-gate decision>
-Reconciliation | spec0=<Spec₀@ver>; dspec=<ΔSpec@rev>; matched=<count>; dspec-minus-dobs=<missing-impl / untested / written-waiver counts & IDs>; dobs-minus-dspec=<baseline-or-other-ruling / unapproved / regression counts & IDs>; conflicts-or-undetermined=<IDs or "none">
-Gate | invariants=<intact or broken item>; archive-status=<pending / granted-unwritten / written-and-readback-verified / readback-failed-HOLD / N/A>; blockers-and-next=<owner & action or "none">
+Reconciliation | spec0=<Spec₀@ver>; dspec=<ΔSpec@rev & sealing timestamp>; matched=<count>; dspec-minus-dobs=<missing-impl / untested / written-waiver counts & IDs>; dobs-minus-dspec=<baseline-or-other-ruling / unapproved / regression counts & IDs>; conflicts-or-undetermined=<IDs or "none">
+Gate | workspace=<delta worktree / other location (separate branch, isolated copy, or main working tree) & reason>; invariants=<intact or broken item>; archive-status=<pending / granted-unwritten / written-and-readback-verified / readback-failed-HOLD / N/A>; blockers-and-next=<owner & action or "none">
 ```

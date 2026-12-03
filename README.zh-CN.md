@@ -1,6 +1,6 @@
 # Work like a Magpie（中文说明）
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -16,7 +16,7 @@
 
 ## 工作流与 `<= 3` 主会话拓扑（技能不等于常驻 Agent）
 
-日常工程全部在 **1 个主会话**内按需触发对应技能；仅在将已批规格增量合并回权威主规格时启用 **`gate-spec-merge`**，默认 **2 会话**（`主会话` + `1 个一次性盲观察会话`）、硬上限 **3 会话**（`协调/对账会话` + `实现会话` + `1 个一次性盲观察会话`），防止多 Agent 膨胀内耗：
+日常工程全部在 **1 个主会话**内按需触发对应技能；仅当要修订权威规格或插件规则时，在动手之前启用 **`gate-spec-merge`**，默认 **2 会话**（`主会话` + `1 个一次性盲观察会话`）、硬上限 **3 会话**（`协调/对账会话` + `实现会话` + `1 个一次性盲观察会话`），防止多 Agent 膨胀内耗：
 
 ```mermaid
 flowchart LR
@@ -30,13 +30,13 @@ flowchart LR
 
     subgraph Gate["规格增量合入闸门（默认 2 会话 / 上限 3 会话）"]
         direction LR
-        G1["主会话<br/>封存 Spec0 + DeltaSpec"] --> G2["实现并剥离<br/>物理盲包快照"]
+        G1["主会话<br/>动手前仓外封存 Spec0 + DeltaSpec"] --> G2["实现（宜用 delta worktree）<br/>拷贝并剥离物理盲包"]
         G2 --> G3["1 个一次性盲观察会话<br/>产出 DeltaObs 即退出"]
         G3 --> G4["主会话<br/>开封双向集合对账"]
         G4 --> G5["HOLD / READY / MERGED<br/>归档须另获授权"]
     end
 
-    S3 -. "涉及权威规格变更" .-> G1
+    S1 -. "要修订权威规格：动手前先封存" .-> G1
 ```
 
 ---
@@ -49,10 +49,23 @@ flowchart LR
 |---|---|---|
 | 这个工单/PR 哪部分获准实施，哪部分待拍板？ | [scope-change](plugins/work-like-a-magpie-zh/skills/scope-change/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/scope-change/SKILL.md) | 现行条款与独立书面批准分列、相邻不变量、披露与本地观察人边界、停手选项 |
 | 请求到底走哪段生效代码，还有哪些同族分支与派生物？ | [trace-subsystem](plugins/work-like-a-magpie-zh/skills/trace-subsystem/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/trace-subsystem/SKILL.md) | 隔离优先分流、带证据多对多全链路、同族与下游清点、双向路标及并发/续办纪律 |
-| 常规修复真的成立，还是实现与测试一起错过了真问题？ | [verify-change](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) | 真实入口实测、基线与目标双比较、反手破坏证据、试合并双 SHA 与角色分离回执 |
-| 这次改动要不要同步文档，教训如何沉淀而不腐烂？ | [curate-project-memory](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) | 单一真相源定位、事件驱动晋升与留出处收缩、全量差异与未跟踪树审计及收发分离交接槽 |
+| 常规修复真的成立，还是实现与测试一起错过了真问题？ | [verify-change](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) | 真实入口实测、基线与目标双比较、反手破坏证据、试合并双 SHA、有条件放行交回原复核者或同级新复核者改判与角色分离回执 |
+| 这次改动要不要同步文档，教训如何沉淀而不腐烂？ | [curate-project-memory](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) | 动手前经验对照、单一真相源定位、事件驱动晋升与留出处收缩、全量差异与未跟踪树审计及收发分离交接槽 |
 | 怎么让可复现的错误下次在常用命令里被机械拦住？ | [build-regression-gate](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) | 尊重仓规的机械门禁或发布前出口防泄露闸门，及好例/坏例/绕过（唯一或双生守卫）/恢复四组回执 |
-| 一批已批规格增量（`ΔSpec`）是否可以归档写入权威主规格（`Spec₀`）？ | [gate-spec-merge](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) | 端到端规格合入闸门：实现前封存 `ΔSpec`、独立盲观察 `ΔObs`、双向集合对账与 `HOLD / READY / MERGED` |
+| 要修订权威主规格（`Spec₀`）或插件规则，怎样先封存增量、再证明双向闭合后归档？ | [gate-spec-merge](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) | 端到端规格合入闸门：动手前仓外封存 `ΔSpec`、宜在独立 delta worktree 实施、独立盲观察 `ΔObs`、双向集合对账与 `HOLD / READY / MERGED` |
+
+### 可选：放进目标仓 `AGENTS.md` 的常驻时机表
+
+技能要靠代理自己想起来调用。把下面这张表放进目标仓常驻加载的 `AGENTS.md`，每次会话都能看到“什么时候先用哪项技能”（本插件不另设路由技能）：
+
+| 时机 | 先用 |
+|---|---|
+| 收到反馈、工单、提案或外部补丁，要定范围 | `scope-change` |
+| 要修订权威规格或插件规则，动手之前 | `gate-spec-merge`（仓外封存 `ΔSpec`，宜开独立 delta worktree） |
+| 要弄清真实生效链路，或接手别人的半成品 | `trace-subsystem` |
+| 签收改动，或有条件放行后补齐了证据 | `verify-change` |
+| 实施、提交、推送、发布或交接收口之前 | `curate-project-memory`（先对照经验条目的适用条件） |
+| 同类错误要在常用命令里被机械拦住 | `build-regression-gate` |
 
 ---
 

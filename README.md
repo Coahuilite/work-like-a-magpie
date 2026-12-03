@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -16,7 +16,7 @@
 
 ## Workflow & `<= 3` Session Topology (Skills != Permanent Agents)
 
-Routine engineering runs inside **1 main session**; only high-stakes spec merges invoke **`gate-spec-merge`** using **2 sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`), preventing multi-agent bloat:
+Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`), preventing multi-agent bloat:
 
 ```mermaid
 flowchart LR
@@ -30,13 +30,13 @@ flowchart LR
 
     subgraph Gate["Spec-Delta Merge Gate (2 Sessions Default / <= 3 Max)"]
         direction LR
-        G1["Main Agent<br/>Seal Spec0 + DeltaSpec"] --> G2["Implement & Strip<br/>Blinded Snapshot"]
+        G1["Main Agent<br/>Seal Spec0 + DeltaSpec Off-Repo First"] --> G2["Implement (Delta Worktree Recommended)<br/>Copy & Strip Blinded Snapshot"]
         G2 --> G3["1 Ephemeral Blind Observer<br/>Emit DeltaObs & Exit"]
         G3 --> G4["Main Agent<br/>Bidirectional Diff"]
         G4 --> G5["HOLD / READY / MERGED<br/>Archive Auth Required"]
     end
 
-    S3 -. "Major spec change" .-> G1
+    S1 -. "Amends spec: seal before editing" .-> G1
 ```
 
 ---
@@ -49,10 +49,23 @@ Every skill works with **native project contracts/ADRs/issues** and supports **O
 |---|---|---|
 | Which parts of this issue/PR are approved vs. pending decision? | [scope-change](plugins/work-like-a-magpie/skills/scope-change/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/scope-change/SKILL.md) | Active clauses separated from fresh written approval, adjacent invariants, disclosure & local-observer bounds, and stop-for-decision options |
 | Which implementation actually runs, and what siblings/derivatives break? | [trace-subsystem](plugins/work-like-a-magpie/skills/trace-subsystem/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/trace-subsystem/SKILL.md) | Isolation-first fork, evidence-backed many-to-many call paths, sibling/derivative sweep, bidirectional signposts, and handoff discipline |
-| Does a routine fix hold, or are code and tests green for the wrong reason? | [verify-change](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) | Real-entry runs, baseline vs. target comparison, break-on-purpose proof, trial-merge SHA pinning, and role-separated receipts |
-| Which docs update with this change, and how do lessons graduate without rotting? | [curate-project-memory](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) | Single-source-of-truth lookup, event-driven lesson promotion & provenance-preserving shrinking, full diff/untracked tree audit, and handoff slots |
+| Does a routine fix hold, or are code and tests green for the wrong reason? | [verify-change](plugins/work-like-a-magpie/skills/verify-change/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/verify-change/SKILL.md) | Real-entry runs, baseline vs. target comparison, break-on-purpose proof, trial-merge SHA pinning, conditional approvals returned to the original or an equal-standing reviewer, and role-separated receipts |
+| Which docs update with this change, and how do lessons graduate without rotting? | [curate-project-memory](plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) | Pre-action lesson matching, single-source-of-truth lookup, event-driven lesson promotion & provenance-preserving shrinking, full diff/untracked tree audit, and handoff slots |
 | How do we stop a reproducible failure mechanically on commands changers run? | [build-regression-gate](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) | Repo-policy-respecting mechanical gate or pre-publication leak guard backed by good, bad, bypass (sole/twin), and recovery runs |
-| Should approved spec deltas (`ΔSpec`) be archived into master spec (`Spec₀`)? | [gate-spec-merge](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) | Transactional round-trip merge gate: sealed `ΔSpec`, isolated blind `ΔObs`, bidirectional diff (`ΔSpec \ ΔObs` & `ΔObs \ ΔSpec`), and `HOLD / READY / MERGED` |
+| About to amend the master spec (`Spec₀`) or plugin rules—how do we seal the delta first and prove it round-trips before archiving? | [gate-spec-merge](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) | Transactional round-trip merge gate: `ΔSpec` sealed off-repo before editing, a dedicated delta worktree (recommended), isolated blind `ΔObs`, bidirectional diff (`ΔSpec \ ΔObs` & `ΔObs \ ΔSpec`), and `HOLD / READY / MERGED` |
+
+### Optional: A Resident Timing Table for Your `AGENTS.md`
+
+Skills only help when the agent remembers to call them. Put this table in the target repository's always-loaded `AGENTS.md` so every session sees which skill comes first at which moment (this plugin ships no separate routing skill):
+
+| Moment | Use first |
+|---|---|
+| Feedback, an issue, a proposal, or an external patch needs scoping | `scope-change` |
+| About to amend an authoritative spec or plugin rules, before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; a dedicated delta worktree is recommended) |
+| Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
+| Signing off a change, or evidence was supplemented after a conditional approval | `verify-change` |
+| Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match lesson applicability conditions first) |
+| The same failure must be stopped mechanically on everyday commands | `build-regression-gate` |
 
 ---
 

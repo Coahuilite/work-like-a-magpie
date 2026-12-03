@@ -37,6 +37,7 @@ Only when you already hold write authorization for the task AND the report is an
 4. **Split mixed proposals and flag docs that will go stale**
    - When one proposal mixes straightforward work with items that change billing/cost or system responsibility, read [Splitting a Mixed Proposal](references/split-a-proposal.md).
    - Mark each behavior separately as **approved to implement**, **exploration only (with boundaries)**, or **deferred pending decision by `<owner>`**. Identify which existing contracts, navigation docs, or verification guides will become stale; cite unchanged commitments without rewriting them.
+   - Mark for each behavior whether it amends an authoritative spec or the current contract: implementation of an amending behavior MUST NOT start until the approved delta, itemized by behavior, has been sealed outside the repository together with its baseline version and sealing timestamp; this skill only marks the behavior and states this prerequisite in the receipt, does not proceed into implementation itself, and read-only or scoping-only tasks do not write the sealed file. A non-amending behavior is implemented under the current contract.
 
 ## Required Receipt
 
@@ -44,6 +45,6 @@ Append this three-line receipt to the issue or reply (leave no field blank):
 
 ```text
 Verdict | <Scoped & Ready / Split Partial Approval / Blocked Pending Decision>: <one-sentence core scope and exclusions>
-Evidence | base=<branch or commit SHA>; active-clause=<spec clause or "none">; written-approval=<issue/SHA/ruling or "none">; adjacent-invariant=<scenario that must stay unchanged>
+Evidence | base=<branch or commit SHA>; active-clause=<spec clause or "none">; written-approval=<issue/SHA/ruling or "none">; adjacent-invariant=<scenario that must stay unchanged>; spec-amendment=<yes/no per behavior; any "yes" means seal the delta before implementation starts>
 Gaps | disclosure=<public/git-only/local-only>; local-observer=<authorized owner & summary scope or "N/A">; pending-decision-from-<who>=<concrete options or "none">
 ```
