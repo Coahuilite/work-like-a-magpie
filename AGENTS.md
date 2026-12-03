@@ -6,8 +6,8 @@
 
 | 目录 / 文件 | 负责什么 | 硬边界 |
 |---|---|---|
-| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) | **英文主交付包**（`plugin.json`、6 个 `SKILL.md` 及各自一层深度 `references/*.md`，共 18 文件） | 各项技能须独立自洽、严格遵循 Agent Skills 渐进式披露；**严禁**跨技能互引、链式参考跳转或反向链接包外 `research/`、`acceptance/`；包内不泄露未定义的内部验收代号。 |
-| [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | **中文平行交付包**（与英文主包结构与语义逐条等价，共 18 文件） | 与英文主包同版本演进；修改任一语言包须同步另一语言包并过双语规范/格式/盲态复检。 |
+| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) | **英文主交付包**（`plugin.json`、6 个 `SKILL.md` 及各自一层深度 `references/*.md`，共 19 文件） | 各项技能须独立自洽、严格遵循 Agent Skills 渐进式披露；**严禁**跨技能互引、链式参考跳转或反向链接包外 `research/`、`acceptance/`；包内不泄露未定义的内部验收代号。 |
+| [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | **中文平行交付包**（与英文主包结构与语义逐条等价，共 19 文件） | 与英文主包同版本演进；修改任一语言包须同步另一语言包并过双语规范/格式/盲态复检。 |
 | [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) | 包外的 Codex 本地目录清单 | 注册 `./plugins/work-like-a-magpie` 与 `./plugins/work-like-a-magpie-zh`，不与插件内容混放。 |
 | [research/README.md](research/README.md) | 设计依据、Magpie 原案例与研究边界 | [低成本 loop 与自驱动](research/06-research.md) 仍仅作研究，未获批不进插件。 |
 | [acceptance/README.md](acceptance/README.md) | 各版本本地签收回执与验收边界 | 旧版本回执只代表当时文件；不得改写历史结论或拿旧回执背书改动后的新文件。 |
@@ -39,7 +39,7 @@
 ## 自治边界（减少无谓请示）
 
 - **直接做并自证（绿区）**：修复断链/锚点/格式错误、同步双语 README 文件树、清理包内未定义黑话或残留本机路径、补强 `acceptance/check-format.mjs` 与 `acceptance/scripts.test.mjs`、按仓库记忆约定撰写结构化 Git 提交正文。
-- **做好给证据再交审（黄区）**：调整 6 份 `SKILL.md` 或随包参考措辞、同步中英双包并过双语/盲态校对、新增离线验收夹具、升级版本号并刷新发现回执。
+- **做好给证据再交审（黄区）**：调整 6 份 `SKILL.md` 或随包参考措辞、同步中英双包并过双语/盲态校对、新增离线验收夹具、升级版本号并刷新发现回执。**凡修改 `plugins/` 行为规范，须先在仓外封存 `ΔSpec` 再实施，并走 `gate-spec-merge` 独立盲观察与双向对账。**
 - **先停手给选项由维护者拍板（红区）**：增减技能数或调整六项职责边界、引入 MCP 服务或常驻调度器、改写历史已封存回执结论、修改发布/上架策略、联网拉取未授权依赖或对外发送材料。
 
 ## 最短验证入口
@@ -52,6 +52,11 @@
 - **验收脚本黑盒自测（改动 `acceptance/*.mjs` 后必跑）**：
   ```bash
   node --test ./acceptance/scripts.test.mjs
+  ```
+- **提交信息机械门禁（本仓受管 `.githooks/commit-msg`）**：
+  ```bash
+  git config core.hooksPath .githooks
+  node ./acceptance/check-commit-msg.mjs <commit-msg-file>
   ```
   详细前置与隔离试装见 [acceptance/REPLAY.md](acceptance/REPLAY.md#根清单与技能格式)。
 - **防假绿提醒**：

@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -113,7 +113,7 @@ node --test ./acceptance/scripts.test.mjs
 
 ## Package Layout & Repository Map
 
-Both `plugins/work-like-a-magpie/` (English) and `plugins/work-like-a-magpie-zh/` (Chinese) share the exact same 18-file symmetric layout:
+Both `plugins/work-like-a-magpie/` (English) and `plugins/work-like-a-magpie-zh/` (Chinese) share the exact same 19-file symmetric layout:
 
 ```text
 work-like-a-magpie/  (and parallel work-like-a-magpie-zh/)
@@ -139,6 +139,7 @@ work-like-a-magpie/  (and parallel work-like-a-magpie-zh/)
     ├── curate-project-memory/
     │   ├── SKILL.md
     │   └── references/
+    │       ├── commit-hygiene.md
     │       └── decisions-and-history.md
     ├── build-regression-gate/
     │   ├── SKILL.md
@@ -152,7 +153,7 @@ work-like-a-magpie/  (and parallel work-like-a-magpie-zh/)
 
 | Directory / File | Purpose |
 |---|---|
-| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) & [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | Deliverable English & Chinese Agent Plugins 1.0.0 bundles (18 files each) |
+| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) & [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | Deliverable English & Chinese Agent Plugins 1.0.0 bundles (19 files each) |
 | [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) | Out-of-package local Codex marketplace manifest |
 | [AGENTS.md](AGENTS.md) & [LESSONS.md](LESSONS.md) | Repository authoring standards (normative dialect, autonomy tiers) and event-driven engineering lessons |
 | [acceptance/README.md](acceptance/README.md) & [acceptance/REPLAY.md](acceptance/REPLAY.md) | Versioned local verification receipts, replay commands, and zero-dependency Node test suite |

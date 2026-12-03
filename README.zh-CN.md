@@ -1,6 +1,6 @@
 # Work like a Magpie（中文说明）
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -113,7 +113,7 @@ node --test ./acceptance/scripts.test.mjs
 
 ## 插件包文件树与仓库地图
 
-`plugins/work-like-a-magpie/`（英文主包）与 `plugins/work-like-a-magpie-zh/`（中文平行包）保持完全一致的 18 文件结构：
+`plugins/work-like-a-magpie/`（英文主包）与 `plugins/work-like-a-magpie-zh/`（中文平行包）保持完全一致的 19 文件结构：
 
 ```text
 work-like-a-magpie-zh/  （与英文主包 work-like-a-magpie/ 同构）
@@ -139,6 +139,7 @@ work-like-a-magpie-zh/  （与英文主包 work-like-a-magpie/ 同构）
     ├── curate-project-memory/
     │   ├── SKILL.md
     │   └── references/
+    │       ├── commit-hygiene.md
     │       └── decisions-and-history.md
     ├── build-regression-gate/
     │   ├── SKILL.md
@@ -152,7 +153,7 @@ work-like-a-magpie-zh/  （与英文主包 work-like-a-magpie/ 同构）
 
 | 目录 / 文件 | 负责什么 |
 |---|---|
-| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) 与 [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | 可交付的英文与中文 Agent Plugins 1.0.0 插件包（各 18 文件） |
+| [plugins/work-like-a-magpie/](plugins/work-like-a-magpie/) 与 [plugins/work-like-a-magpie-zh/](plugins/work-like-a-magpie-zh/) | 可交付的英文与中文 Agent Plugins 1.0.0 插件包（各 19 文件） |
 | [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) | 包外的 Codex 本地目录清单 |
 | [AGENTS.md](AGENTS.md) 与 [LESSONS.md](LESSONS.md) | 仓内写作规范（受控双语、自治边界）与事件驱动工程教训 |
 | [acceptance/README.md](acceptance/README.md) 与 [acceptance/REPLAY.md](acceptance/REPLAY.md) | 各版本本地签收回执、复走命令与零依赖 Node 测试套件 |

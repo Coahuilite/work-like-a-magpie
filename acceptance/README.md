@@ -1,5 +1,15 @@
 # 本地签收 · work-like-a-magpie
 
+## 0.5.0 · 提交规范化、拆提交正反例与本仓 `commit-msg` 机械门禁
+
+**`curate-project-memory` 提交规范升级与一层参考（EN/ZH 对称，19 文件/包）。** 在中英双包 [curate-project-memory (EN)](../plugins/work-like-a-magpie/skills/curate-project-memory/SKILL.md) 与 [curate-project-memory (ZH)](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/SKILL.md) 中：更新 `description` 覆盖准备、拆分与撰写规范的 Git 提交记录；新增「提交必须原子且清晰，不得混装或编造」红线；在步骤 3 给出 `<type>(<scope>): <一句话说明>` 与固定四段式正文骨架（`触发来源 / 变更与取舍理由 / 实跑验证 / 未测范围`，明确目标仓既有格式优先级与默认跟随历史语言）；新增对称一层参考 [commit-hygiene.md (EN)](../plugins/work-like-a-magpie/skills/curate-project-memory/references/commit-hygiene.md) / [commit-hygiene.md (ZH)](../plugins/work-like-a-magpie-zh/skills/curate-project-memory/references/commit-hygiene.md) 收录拆提交判据、反例/正例对照与 Squash/Merge/Amend 重写纪律。同步在 [build-regression-gate/references/where-the-check-runs.md (ZH)](../plugins/work-like-a-magpie-zh/skills/build-regression-gate/references/where-the-check-runs.md) 与其英文版增补“获维护者授权后接入本地 `commit-msg` 钩子与可选 CI”的四组验真指引。
+
+**本仓 `commit-msg` 机械门禁与四组实跑验真。** 新增零外部依赖校验器 [check-commit-msg.mjs](check-commit-msg.mjs) 与受管钩子 `.githooks/commit-msg`（通过 `git config core.hooksPath .githooks` 启用），校验 Conventional Commits 标题、拦截笼统标题、强制中/英四段式正文且非空，并放行 `Merge` / `Revert` / `fixup!` / `squash!` / `amend!` 标准系统提交。在隔离临时 Git 仓库实跑四组验真：坏例（`chore: update files`）被钩子拦截退出 1；绕过对照（`--no-verify`）退出 0；恢复钩子后同坏例再次被拦退出 1；好例（规范四段式）放行退出 0。本仓全部 5 条既有历史提交回归校验 5/5 退出 0。
+
+**确定性门禁与物理剥离独立盲观察（Round 1 `HOLD` → 修补 → Round 2 复检）。** `node ./acceptance/check-format.mjs` 退出 0（EN/ZH 各 6 skills OK + dual-package parity & marketplace OK）；`node --test ./acceptance/scripts.test.mjs` **67/67 全通过**；`agy plugin validate --strict` 对 EN/ZH 双包均退出 0（`skills 6`）；全仓 Markdown 链接扫描 `checked_md=69 broken=0`。Round 1 物理剥离独立盲观察实测揪出 `check-commit-msg.mjs` 过宽的 `TRAILER_RE` 会将无列表前缀的 `Before:`/`After:` 正文误判为 trailer 导致段空、`--help` 多余参数放行、缺文件未捕获异常及 `acceptance/REPLAY.md` 测试计数滞后（64→67）；全部修补并补齐回归测试后，Round 2 独立盲观察确认所有缺陷闭合（并顺手补齐 `where-the-check-runs.md` 的 `amend!` 枚举），最终重跑全检通过。
+
+**未测范围。** `0.5.0` 未在隔离 `CODEX_HOME` 重刷 Codex 发现回执（`codex-skills-0.5.0*.json` 留待有本机 Codex 环境时按 [acceptance/REPLAY.md](REPLAY.md#本地安装与发现) 补刷），未重跑历史 `H1` / `C1` / `blind-v0` 多轮模型对抗回放，也未实测 Windows 原生 CMD/PowerShell 下的 `.githooks/commit-msg` 触发或云端 CI 校验。下方历史版本回执仅代表各自旧版，不为 `0.5.0` 背书。
+
 ## 0.4.0 · 受控双语规范、第 6 项 `gate-spec-merge`、全量 P0 逻辑修复与三层自举盲审
 
 **受控双语规范用语（三层落地，无伪 DSL）。** 全套 6 项 EN/ZH 技能统一在 `SKILL.md` 顶部加入 1 行标准规范用语图例，实行“步骤内条件在前祈使句 + 红线闭环 5 槽 `MUST/MUST NOT/SHOULD/SHOULD NOT/MAY` ↔ `必须/不得/宜/不宜/可`”，关闭 `0.3.0` 盲审检出的全部动作级中英漂移（如 `append`→`可记入`、`read`→`按需阅读`、`billing/cost`→`收费`、`useful or relied-upon`→`未规定但确有依赖`、`no-doc-change`→`零改动` 等），并将完整对照标准与豁免区沉淀在仓内 [AGENTS.md](../AGENTS.md)。

@@ -1,6 +1,6 @@
 ---
 name: curate-project-memory
-description: Trace past decisions, correct stale handoffs, decide which docs must update alongside a change, or distill incidents into lasting lessons, standards, and structured commit records. Covers single-source-of-truth lookup, event-driven memory hygiene, and pre-commit diff audits. Do not use for upfront scope triage, break-on-purpose verification, or running an end-to-end blind spec-delta merge gate.
+description: Prepare, split, and author structured Git commit messages, trace past decisions, correct stale handoffs, decide which docs must update alongside a change, or distill incidents into lasting lessons and standards. Covers single-source-of-truth lookup, commit splitting and message hygiene, event-driven memory hygiene, and pre-commit diff audits. Do not use for upfront scope triage, break-on-purpose verification, or running an end-to-end blind spec-delta merge gate.
 ---
 
 # Make the Next Clean Checkout Answer "Why"
@@ -13,6 +13,7 @@ Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended 
 - **Unruled feedback stays out of long-term rules regardless of count**: Whether the same feedback appears once or many times, keep it in the issue or open tracker until a maintainer makes a written ruling—you MUST NOT turn unruled requests into lessons or long-term standards, nor relabel an unruled feature request as an "incident".
 - **Repeated incidents never auto-authorize contract changes**: Recurring failures can only strengthen protection for **existing commitments**. Any proposal to change **defaults, billing/cost, compatibility, success semantics, deletion behavior, or irreversible user migrations** requires fresh written maintainer approval no matter how often it recurs; when unsure which category applies, read [From Postmortems to Rules](references/decisions-and-history.md#from-postmortems-to-rules).
 - **Never bundle unrelated changes or revert others' work silently**: Inspect the actual diff and untracked files before committing or handing off. If you spot bundled fixes, accidentally dropped tests from prior commits, or unplanned default changes, stop immediately and report the exact diff to the owner—you MUST NOT claim it as your change or revert it unilaterally.
+- **Keep commits atomic and explicit; never bundle or fabricate**: You MUST NOT bundle distinct change categories (e.g., mechanical renames/moves, behavior changes or legacy removals, gate/script fixes, doc/lesson updates) into one vague commit; when compilation or tight coupling truly requires an atomic commit, you MUST explain why it cannot be split in the commit body. You MUST NOT use vague subjects (e.g., `update files`, `fix issues`), silently omit required body sections, or fabricate unexecuted verification commands or results.
 
 ## When to Skip
 
@@ -39,7 +40,12 @@ You MAY skip memory curation for pure scratch explorations that will not enter G
    - Keep active rules in owning files and historical rationale in Git; when code comments have grown into a changelog, read [Current Rationale vs. Past Decisions](references/decisions-and-history.md#current-rationale-vs-past-decisions).
 
 3. **Run event-driven memory hygiene (tied to commits, not calendars)**
-   - **Commit body as permanent memory**: Keep one commit to one goal with four fields—trigger source (issue/reporter), change & trade-off rationale (before/after behavior), commands run & break-on-purpose results (base/candidate SHAs, revert-fail & restore outcomes), and untested scope. When squashing or merging, write a clean record of what was actually tested rather than inheriting prior commit noise.
+   - **Commit body as permanent memory**: Keep one commit to one goal; read [Commit Splitting and Bad-vs-Good Examples](references/commit-hygiene.md#when-splitting-is-mandatory) for split criteria and examples. When the target repository defines its own commit format, follow that format first while still preserving all four traceability facts; otherwise use `<type>(<scope>): <concise summary>` (with `!` for breaking changes), match the target repository's existing commit history language by default, and keep four fixed body sections (write `none` explicitly when empty; never drop a section silently):
+     - `Trigger`: issue, ruling, or reporter;
+     - `Rationale`: before -> after behavior, key trade-offs, and why an atomic commit could not be split when applicable;
+     - `Verification`: exact commands run, exit codes, and key outcomes (including break-on-purpose and restore results, or note if omitted);
+     - `Untested`: uncovered environments, scenarios, or residual risks.
+     When squashing, merging, or amending, rewrite the body to reflect what was actually tested rather than inheriting prior commit noise.
    - **Record lessons and shrink upon promotion**: For confirmed rework, overreach, fake-green, or missed-check incidents that violated an existing approved commitment, append a concise entry to the project's existing lessons file in the fixing commit (recording applicability, prior incident SHA or issue/PR reference—since a commit cannot embed its own final hash while being authored—and a `Seen` counter). When the same failure mode recurs across multiple distinct commit days and protects an existing commitment, promote the rule into the owning standard in the same commit (if wiring a mechanical gate is needed, do so ONLY with separate gate-wiring authorization while respecting target repo test/CI restrictions—otherwise record it as a pending gate item), and shrink or retire the old lesson while **retaining its provenance pointer** (original commit SHA or artifact ruling + new home) so old and new rules never conflict.
 
 4. **Audit tree integrity, classify evidence, and include a self-contained handoff slot**
