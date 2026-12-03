@@ -68,6 +68,7 @@ try {
 ```bash
 node ./acceptance/check-format.mjs
 node --test ./acceptance/scripts.test.mjs
+git config core.hooksPath .githooks
 ```
 
 如需对照下载到本地的官方 AP 1.0.0 Schema 文件或单独验证某个安装副本，传 `--schema` 与 `--package`：
@@ -83,9 +84,13 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 [技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行；同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
 
+### 提交信息门禁（`.githooks/commit-msg`）
+
+启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 自动调用零依赖脚本 [check-commit-msg.mjs](check-commit-msg.mjs)，校验 Conventional Commits 标题、拦截笼统空洞标题，并强制校验四段式正文（中英文四段均可；`Merge` / `Revert` / `fixup!` / `squash!` / `amend!` 自动放行）。全套正反例黑盒自测同样收录在 `acceptance/scripts.test.mjs`。
+
 ### Agent Plugins：验安装单元
 
-按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套 64 项自动化正反例（含双包防退化、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复及 `codex-skill.mjs` 精确错误过滤与超时）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
+按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套 67 项自动化正反例（含双包防退化、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复、`codex-skill.mjs` 精确错误过滤与超时及 `check-commit-msg.mjs` 中英四段/系统提交/笼统标题/空段校验）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
 
 ## 在两种规格下跑同一个补丁
 

@@ -513,3 +513,87 @@ test('codex rejects missing task or disabled skill', t => {
       /Provide a task and select exactly one enabled, discovered skill/);
   }
 });
+
+test('commit-msg accepts valid ZH, EN, and standard system commits', t => {
+  const dir = temp(t);
+  const zhFile = path.join(dir, 'zh.txt');
+  write(zhFile, [
+    'feat(plugins): 补充提交规范骨架与拆提交正反例',
+    '',
+    '触发来源：',
+    '- 维护者批准方案 C 规范化升级。',
+    '',
+    '变更与取舍理由：',
+    '- 改前仅有一句长描述；改后提供四段式骨架与拆分判据。',
+    '',
+    '实跑验证：',
+    '- `node ./acceptance/check-format.mjs` → exit 0。',
+    '',
+    '未测范围：',
+    '- 无',
+    '',
+    'Co-authored-by: Codex <267193182+codex@users.noreply.github.com>',
+    '# Please enter the commit message',
+  ].join('\n'));
+  good(cli('check-commit-msg.mjs', [zhFile]));
+
+  const enMsg = [
+    'refactor(memory)!: enforce four-section commit template',
+    '',
+    'Trigger:',
+    'issue #12',
+    'Rationale:',
+    'Before: vague bullets.',
+    'After: structured four-section body.',
+    'Verification:',
+    'Result: node --test ./acceptance/scripts.test.mjs -> exit 0',
+    'Untested: none',
+  ].join('\n');
+  good(cli('check-commit-msg.mjs', ['--stdin'], enMsg));
+
+  for (const sys of ['Merge branch \'main\' into feat', 'Revert "feat: old"', 'fixup! prev', 'squash! prev', 'amend! prev']) {
+    good(cli('check-commit-msg.mjs', ['--stdin'], sys + '\n'));
+  }
+});
+
+test('commit-msg fails cleanly on missing file or extra --help arguments', t => {
+  const dir = temp(t);
+  bad(cli('check-commit-msg.mjs', [path.join(dir, 'nope.txt')]), /无法按 UTF-8 读取/);
+  const usage = cli('check-commit-msg.mjs', ['--help', 'extra']);
+  assert.equal(usage.status, 2);
+  assert.match(usage.stderr, /Usage:/);
+});
+
+test('commit-msg rejects vague subjects, missing blank line, missing or empty sections', () => {
+  bad(cli('check-commit-msg.mjs', ['--stdin'], 'update files\n'), /Conventional Commits/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], [
+    'chore: update files',
+    '',
+    'Trigger: issue #1',
+    'Rationale: cleanup',
+    'Verification: node test -> 0',
+    'Untested: none',
+  ].join('\n')), /过于笼统/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], [
+    'fix(guard): 避免自匹配误报',
+    '触发来源：工单 #1',
+    '变更与取舍理由：运行时分段构造',
+    '实跑验证：exit 0',
+    '未测范围：无',
+  ].join('\n')), /空行/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], [
+    'fix(guard): 避免自匹配误报',
+    '',
+    '触发来源：工单 #1',
+    '变更与取舍理由：运行时分段构造',
+    '实跑验证：exit 0',
+  ].join('\n')), /缺少必填正文段：未测范围/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], [
+    'fix(guard): 避免自匹配误报',
+    '',
+    '触发来源：工单 #1',
+    '变更与取舍理由：运行时分段构造',
+    '实跑验证：',
+    '未测范围：无',
+  ].join('\n')), /不能为空.*实跑验证/);
+});
