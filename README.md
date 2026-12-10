@@ -14,9 +14,9 @@
 
 ---
 
-## Workflow & `<= 3` Session Topology (Skills != Permanent Agents)
+## Workflow & `<= 3` Main Session Topology (Skills != Permanent Agents)
 
-Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 main sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 main sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`), preventing multi-agent bloat. Full gate alone MAY add one bounded cheap precheck seat: pass mechanical checks before freeze, then run precheck concurrently with independent blind observation on identical frozen content, with neither seeing findings before `ΔObs` seals; reconcile after both arrive. Small changes SHOULD precheck in-session.
+Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 main sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 main sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`). Mechanical checks must pass before freeze; both cheap precheck and independent blind observation must be completed, and small changes SHOULD precheck in the main session. Full gate alone MAY add one separate, bounded cheap precheck seat (outside the main-session cap) and MAY run both reviews concurrently after freezing identical candidate content. The optional parts are the extra seat and concurrency, not the precheck itself; neither review may see the other's findings before `ΔObs` seals, and the coordinator must collect both results before reconciliation.
 
 ```mermaid
 flowchart LR
@@ -31,10 +31,11 @@ flowchart LR
     subgraph Gate["Spec-Delta Merge Gate (2 Main Sessions Default / <= 3 Max)"]
         direction LR
         G1["Main Agent<br/>Seal Spec0 + DeltaSpec Off-Repo First"] --> G2["Implement (Delta Worktree Recommended)<br/>Mechanical Checks, Strip & Freeze Snapshot"]
-        G2 --> G3["1 Ephemeral Blind Observer<br/>Emit DeltaObs & Exit"]
-        G3 --> G4["Main Agent<br/>Collect Both Results, Bidirectional Diff"]
-        G2 -.-> P["Optional Bounded Cheap Precheck"]
-        P -.-> G4
+        G2 --> P["Required Cheap Precheck<br/>Main session or separate bounded seat in Full"]
+        P -->|Sequential| G3["1 Ephemeral Blind Observer<br/>Emit DeltaObs & Exit"]
+        G2 -. "Optional concurrency in Full only" .-> G3
+        G3 --> G4["Main Agent<br/>Must Collect Both Results, Bidirectional Diff"]
+        P --> G4
         G4 --> G5["HOLD / READY / MERGED<br/>Archive Auth Required"]
     end
 
@@ -122,6 +123,8 @@ codex plugin add work-like-a-magpie@magpie-local --json      # English
 ```
 
 Invoke directly via `$work-like-a-magpie:scope-change ...` or `$work-like-a-magpie-zh:gate-spec-merge ...`. For isolated `CODEX_HOME` testing, see [acceptance/REPLAY.md](acceptance/REPLAY.md#本地安装与发现).
+
+For hosts without plugin-name prefixes, installing a single language pack remains recommended; if both packs are installed, explicitly name the target package (`work-like-a-magpie` or `work-like-a-magpie-zh`) or the corresponding `SKILL.md` path in cross-language prompts to disambiguate same-named skills.
 
 ### Option C: Antigravity (`agy`) Strict Plugin Validation
 ```bash
