@@ -38,9 +38,9 @@ function temp(t) {
   });
   return dir;
 }
-function cli(script, args, input) {
+function cli(script, args, input, options = {}) {
   const result = spawnSync(process.execPath, [path.join(acceptance, script), ...args], {
-    input, encoding: 'utf8', timeout: 20_000, windowsHide: true,
+    input, encoding: 'utf8', timeout: 20_000, windowsHide: true, ...options,
   });
   if (result.error) throw result.error;
   assert.equal(result.signal, null);
@@ -596,4 +596,193 @@ test('commit-msg rejects vague subjects, missing blank line, missing or empty se
     '实跑验证：',
     '未测范围：无',
   ].join('\n')), /不能为空.*实跑验证/);
+});
+
+test('format rejects SKILL.md over 3000 UTF-8 bytes and recovers once trimmed', t => {
+  const fixture = formatFixture(t);
+  const original = read(fixture.entry);
+  const bloated = original + '\n' + '中文说明'.repeat(250) + '\n';
+  assert.ok(Buffer.byteLength(bloated, 'utf8') > 3000);
+  write(fixture.entry, bloated);
+  bad(check(fixture), /SKILL\.md 超过 3000 字节上限/);
+  // Same-fixture canary recovery: trim back <= 3000 UTF-8 bytes and re-run.
+  const trimmed = original + '\n' + '中文说明'.repeat(100) + '\n';
+  assert.ok(Buffer.byteLength(trimmed, 'utf8') <= 3000);
+  write(fixture.entry, trimmed);
+  good(check(fixture));
+});
+
+test('commit-msg tiered validation: relaxed plain docs/meta vs fail-closed strict escalation and bad flags', t => {
+  const dir = temp(t);
+  const relaxedSubject = 'docs(readme): 更新安装示例\n';
+  // Relaxed tier accepts subject-only (flag before or after target) and optional free-form body.
+  good(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], relaxedSubject));
+  good(cli('check-commit-msg.mjs', ['--stdin', '--path', './README.md'], relaxedSubject + '\nFree-form note.\n'));
+  good(cli('check-commit-msg.mjs', ['--path', 'LICENSE', '--path', 'research\\note.md', '--stdin'], 'chore: 补充说明与许可证格式\n'));
+  good(cli('check-commit-msg.mjs', ['--path', 'docs/guide.txt', '--stdin'], 'style(docs): 统一文档空行格式\n'));
+
+  // Escalates to Strict tier (rejects subject-only) for code, plugins, AGENTS.md, acceptance, specs, etc.
+  for (const strictPath of [
+    'plugins/work-like-a-magpie/skills/scope-change/SKILL.md',
+    'AGENTS.md',
+    'subdir/agents.md',
+    'acceptance/check-format.mjs',
+    'docs/specs/spec.md',
+    'specs/overview.md',
+    'src/app.mjs',
+    '.githooks/commit-msg',
+    '.agents/plugins/marketplace.json',
+    '.github/workflows/ci.yml',
+  ]) {
+    bad(
+      cli('check-commit-msg.mjs', ['--path', strictPath, '--stdin'], relaxedSubject),
+      /缺少四段式提交正文/,
+    );
+  }
+
+  // Breaking marker (!) and non-relaxed type (feat) escalate to Strict even on README.md.
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs!: 重写文档结构\n'), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs(readme)!: 重写安装章节\n'), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'feat(readme): 新增安装示例\n'), /缺少四段式提交正文/);
+
+  // Relaxed tier still rejects empty messages and vague subjects.
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], '\n'), /不能为空/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs: 更新文档\n'), /过于笼统/);
+
+  // Standalone invocation without paths stays Strict (fail-closed).
+  bad(cli('check-commit-msg.mjs', ['--stdin'], relaxedSubject), /缺少四段式提交正文/);
+
+  // --paths-file: rename pair containing AGENTS.md escalates to Strict; plain docs pass Relaxed; empty file stays Strict.
+  const mixedPaths = path.join(dir, 'mixed-paths.txt');
+  write(mixedPaths, 'README.md\nAGENTS.md\n');
+  bad(cli('check-commit-msg.mjs', ['--paths-file', mixedPaths, '--stdin'], relaxedSubject), /缺少四段式提交正文/);
+
+  const docPaths = path.join(dir, 'doc-paths.txt');
+  write(docPaths, 'README.md\nresearch/note.md\n');
+  good(cli('check-commit-msg.mjs', ['--paths-file', docPaths, '--stdin'], relaxedSubject));
+
+  const emptyPaths = path.join(dir, 'empty-paths.txt');
+  write(emptyPaths, '\n');
+  bad(cli('check-commit-msg.mjs', ['--paths-file', emptyPaths, '--stdin'], relaxedSubject), /缺少四段式提交正文/);
+
+  // Bad flags / missing flag values exit 2 with Usage:
+  for (const badArgs of [
+    ['--unknown', '--stdin'],
+    ['--path'],
+    ['--stdin', '--path'],
+    ['--paths-file'],
+    ['--stdin', '--paths-file'],
+  ]) {
+    const res = cli('check-commit-msg.mjs', badArgs, relaxedSubject);
+    assert.equal(res.status, 2, badArgs.join(' ') + ': ' + res.stderr);
+    assert.match(res.stderr, /Usage:/);
+  }
+});
+
+test('commit-msg hook extracts staged renames (both old and new paths) into tiered validator', t => {
+  const repo = temp(t);
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', windowsHide: true });
+    assert.equal(r.status, 0, args.join(' ') + ': ' + r.stderr);
+    return r;
+  };
+  git('init');
+  git('config', 'core.autocrlf', 'false');
+  git('config', 'user.name', 'Test User');
+  git('config', 'user.email', 'test@example.invalid');
+  fs.mkdirSync(path.join(repo, 'acceptance'));
+  fs.mkdirSync(path.join(repo, '.githooks'));
+  fs.copyFileSync(path.join(acceptance, 'check-commit-msg.mjs'), path.join(repo, 'acceptance', 'check-commit-msg.mjs'));
+  fs.copyFileSync(path.join(acceptance, '..', '.githooks', 'commit-msg'), path.join(repo, '.githooks', 'commit-msg'));
+  write(path.join(repo, 'AGENTS.md'), '# Agents\n');
+  write(path.join(repo, 'README.md'), '# Readme\n');
+  git('add', '.');
+  git('commit', '-m', 'chore: init repo');
+
+  // Rename AGENTS.md -> notes.md: old path AGENTS.md MUST force Strict even though new path is plain .md.
+  git('mv', 'AGENTS.md', 'notes.md');
+  const msgFile = path.join(repo, 'msg.txt');
+  write(msgFile, 'docs(notes): 重命名文档说明\n');
+  const hookRes = spawnSync('sh', [path.join(repo, '.githooks', 'commit-msg'), msgFile], {
+    cwd: repo, encoding: 'utf8', windowsHide: true,
+  });
+  if (hookRes.error && hookRes.error.code === 'ENOENT') { t.skip('sh unavailable'); return; }
+  assert.equal(hookRes.status, 1, hookRes.stdout + hookRes.stderr);
+  assert.match(hookRes.stderr, /缺少四段式提交正文/);
+
+  // Rename README.md -> guide.md (unstaging AGENTS.md rename first): both old and new are plain docs -> Relaxed passes.
+  git('reset', 'HEAD', '--');
+  fs.renameSync(path.join(repo, 'notes.md'), path.join(repo, 'AGENTS.md'));
+  git('mv', 'README.md', 'guide.md');
+  const okHook = spawnSync('sh', [path.join(repo, '.githooks', 'commit-msg'), msgFile], {
+    cwd: repo, encoding: 'utf8', windowsHide: true,
+  });
+  assert.equal(okHook.status, 0, okHook.stdout + okHook.stderr);
+});
+
+test('blind-pack builds isolated before/after dirs, strips non-blind files and .git, and prints diff stat', t => {
+  const root = temp(t);
+  const repo = path.join(root, 'repo');
+  const outDir = path.join(root, 'blind-pack');
+  fs.mkdirSync(repo);
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', windowsHide: true });
+    assert.equal(r.status, 0, args.join(' ') + ': ' + r.stderr);
+    return r;
+  };
+  git('init');
+  git('config', 'core.autocrlf', 'false');
+  git('config', 'user.name', 'Test User');
+  git('config', 'user.email', 'test@example.invalid');
+
+  fs.mkdirSync(path.join(repo, 'research'));
+  fs.mkdirSync(path.join(repo, 'acceptance'));
+  fs.mkdirSync(path.join(repo, '.githooks'));
+  fs.mkdirSync(path.join(repo, 'src'));
+  write(path.join(repo, 'research', 'note.md'), '# Research\n');
+  write(path.join(repo, 'acceptance', 'README.md'), '# Acceptance\n');
+  write(path.join(repo, 'acceptance', 'keep.txt'), 'keep\n');
+  write(path.join(repo, 'LESSONS.md'), '# Lessons\n');
+  write(path.join(repo, '.githooks', 'commit-msg'), '#!/bin/sh\n');
+  write(path.join(repo, 'src', 'app.txt'), 'before\n');
+  git('add', '.');
+  git('commit', '-m', 'chore: baseline');
+
+  // Modify tracked file in working tree without committing.
+  write(path.join(repo, 'src', 'app.txt'), 'before\nafter\n');
+
+  const out = good(cli('make-blind-pack.mjs', ['HEAD', repo, outDir], undefined, { cwd: repo }));
+  assert.match(out, /blind-pack OK/);
+  assert.match(out, /\.git count: 0/);
+  assert.match(out, /src\/app\.txt/);
+
+  for (const side of ['before', 'after']) {
+    const base = path.join(outDir, side);
+    assert.ok(fs.existsSync(base));
+    for (const stripped of ['.git', 'research', path.join('acceptance', 'README.md'), 'LESSONS.md']) {
+      assert.equal(fs.existsSync(path.join(base, stripped)), false, side + '/' + stripped + ' should be stripped');
+    }
+    assert.ok(fs.existsSync(path.join(base, '.githooks', 'commit-msg')), side + '/.githooks/commit-msg should remain testable');
+    assert.equal(read(path.join(base, 'acceptance', 'keep.txt')), 'keep\n');
+  }
+  assert.equal(read(path.join(outDir, 'before', 'src', 'app.txt')), 'before\n');
+  assert.equal(read(path.join(outDir, 'after', 'src', 'app.txt')), 'before\nafter\n');
+
+  // Git ref mode for both before and after (identical trees -> exit 0, no differences).
+  const outDirRef = path.join(root, 'blind-pack-ref');
+  const refOut = good(cli('make-blind-pack.mjs', ['HEAD', 'HEAD', outDirRef], undefined, { cwd: repo }));
+  assert.match(refOut, /blind-pack OK/);
+  assert.match(refOut, /\.git count: 0/);
+  assert.match(refOut, /\(no differences\)/);
+
+  // Non-empty out-dir is refused.
+  bad(cli('make-blind-pack.mjs', ['HEAD', repo, outDir], undefined, { cwd: repo }), /已存在且非空/);
+
+  // --help and bad args exit cleanly.
+  const help = cli('make-blind-pack.mjs', ['--help'], undefined, { cwd: repo });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /Usage:/);
+  const badArgs = cli('make-blind-pack.mjs', ['HEAD'], undefined, { cwd: repo });
+  assert.equal(badArgs.status, 2);
+  assert.match(badArgs.stderr, /Usage:/);
 });

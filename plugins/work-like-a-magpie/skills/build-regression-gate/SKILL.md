@@ -1,56 +1,37 @@
 ---
 name: build-regression-gate
-description: Turn a reliably checkable incident (single reproducible failure or recurring regression) or a bypassed local/CI check into a mechanical regression gate or pre-publication leak guard, proven end-to-end with good, bad, bypass, and recovery runs. Do not use for one-off scope triage or replacing full spec reviews.
+description: Turn a reproducible failure, recurring regression, repeatable stub/missing-probe gap, or bypassed check into a mechanical regression gate or pre-publication leak guard with 4-way proof. Not for scoping, Day-0 onboarding, or spec reviews.
 ---
 
-# Catch the Next Failure Mechanically, Not Just This One
+# Stop the Next Regression, Not Just This One
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
-## Authority & Stop Redlines (Check First)
+## Redlines
 
-- **Fix approval does not auto-approve wiring a gate**: Fixing the current bug and making a check mandatory in local commands or CI are **two separate decisions**. Read-only reviews MUST deliver the bypass point and proposed wiring plan only; wire the gate only when implementation is explicitly authorized.
-- **Respect target repo test/CI restrictions and guard remote control planes**: Inside an explicitly authorized gate-implementation task, you MUST respect target repository test and CI restrictions (such as bans on adding new unit tests or modifying locked workflows—deliver a read-only plan or request an explicit exception instead of overriding repo policy). Where repo policy permits, internal agents MAY edit local test harnesses or CI workflows (backed by four-way run evidence and static linting), while modifying cloud branch protection, release signing secrets, or pushing remotely requires separate explicit authorization.
-- **Zero real credentials on normal regression and untrusted paths**: Normal regression gates, export checks, and untrusted external code MUST NOT touch real credentials, private samples, or release tokens. Run private checks separately inside an explicitly authorized isolated environment.
+- **Fix != gate-wiring approval**: Wiring a mandatory local/CI gate requires separate authorization. Read-only reviews MUST deliver miss points and plans only (within write scope, isolated-copy tests proceed without asking).
+- **Respect repo limits & remote control plane**: Obey no-new-test or locked-workflow bans (deliver a plan or request exemption). Remote branch protection, signing keys, and pushes MUST have separate authorization.
+- **Zero real credentials**: Ordinary gates, export checks, and untrusted code MUST NOT touch real secrets or private samples; never echo matched canary secrets.
 
 ## When to Skip
 
-You MAY skip building a mechanical gate for one-off, non-reproducible real-device glitches or undecided product preferences—leave those to human judgment.
+Non-reproducible host glitches or unadjudicated product preferences MAY skip mechanical gates.
 
 ## Steps
 
-1. **Pin the incident, obligation, and valid-input boundary**
-   - Anchor on one reproducible incident (single failure or recurring regression) and an accepted project obligation (native contract, approved ruling, or OpenSpec requirement if the project uses OpenSpec).
-   - State clearly what bad input harms whom and what valid near-match input MUST still pass. When a check flakes intermittently, diagnose shared state or timing root causes before adding a gate.
+1. **Pin incident & pass boundary**: Anchor a reproducible failure or recurring gap to an existing obligation; state what bad input fails and what legal near-match MUST pass (fix flakiness first).
+2. **Pick a hard-to-game judge**: Reuse validators or consumer readbacks (MUST NOT self-generate expected values); measure functional/consumer outputs, derive whitelists from source, and fail on stale derived indexes.
+3. **Wire where changers run**: Trace command/CI filters and exit propagation; pull late checks earlier or graduate repeatable stub blind spots into minimal real/headless gates via [where-the-check-runs.md](references/where-the-check-runs.md).
+4. **Verify by branch**: *Read-only*: deliver obligation, miss point, wiring plan, cost, blind spots. *Authorized* (isolated copy via real entry): run **4-way proof** — **Good** passes; **Bad** exits non-zero naming the defect; **Bypass** passes when disabled (note first outer guard for twin local guards); **Recovery** runs any hinted command verbatim (else standard fix + `no hint`) plus consumer readback. Sign only tested layers.
+5. **Check pre-pub outlets**: When outbound content, audience, or channel changes, audit all outlets (diff, PR, logs, archives, media); authorized runs test a synthetic canary secret in a temp dir (non-zero, aborts, no echo; same-fixture clean recovery) and list uncovered outlets.
 
-2. **Choose a cheap, independent, hard-to-game oracle**
-   - Reuse existing validators, build/bundle commands, or consumer readback assertions first; MUST NOT use the buggy function itself to compute expected output.
-   - **Avoid gameable metrics**: Measure functional code or observable consumer outcomes (such as excluding comment-only bytes or asserting consumer readback) instead of superficial counts that incentivize deleting comments to pass.
-   - **Derive allowlists from code**: When legitimate exemptions are needed, derive them automatically from source registries or config rather than maintaining a parallel hand-written whitelist that rots out of sync.
-   - **Guard derived indexes against staleness**: For indexes or summaries deterministically generated from source files, edit only the source files (MUST NOT hand-edit generated outputs); changing a source without regenerating MUST fail the check, rebuilding MUST pass, and content correctness still relies on an independent consumer.
+## Receipt
 
-3. **Move the check into the entry point changers already run**
-   - Trace from everyday developer commands or CI triggers down to the checker, verifying that filters, skip flags, and subprocess exit codes propagate cleanly to the outermost caller.
-   - When a cross-module guard keeps getting missed by package-local runs, place a lightweight twin guard directly inside the package or shared test harness changers actually run. When a check fails standalone while everyday entries pass or catch it too late, read [Why Two Missed Checks Chose Different Entry Points](references/where-the-check-runs.md).
-
-4. **Deliver verification matched to your authorization branch**
-   - **Read-only review branch**: Deliver obligation source, bypass point, proposed wiring entry, expected feedback cost, and known blind spots (no four-way implementation runs required).
-   - **Authorized implementation branch (in an isolated copy via the real entry)**: Run all four checks through the actual everyday command:
-     1) **Good case**: valid near-match input passes;
-     2) **Bad case**: historical bad input or controlled fault exits non-zero at the outermost caller with a diagnostic naming the exact offender;
-     3) **Bypass control**: when the new check is the sole guard on that path, the same bad input passes through the old entry or with the new check disabled; when pulling an early local twin guard ahead of an existing slower outer guard (such as CI), disabling the new check MUST let the target local entry pass while recording the first outer gate that catches it;
-     4) **Recovery**: on the failed copy, apply recovery—when the error suggests a repair command, **run that exact command from the exact directory instructed** (fixing manually leaves the hint command unverified); when no repair command is printed, apply the standard fix and mark `no hint command`—then rerun the everyday entry and read back the restored result from the real consumer.
-   - Sign off only the layer actually verified: local green never proves CI, and a red CI job never by itself proves branch protection blocks merges. Claiming cross-project effectiveness requires testing real positive/negative inputs on an independent project without copying thresholds blindly.
-
-5. **Audit pre-publication outlets whenever outbound content, audience, or publication channel changes**
-   - List every affected outlet (commit body & diff, issue/PR, test logs, exported attachments, screenshots, or recordings): what is actually sent and who can see it (text scanners cannot inspect video frames, and one outlet check never covers others).
-   - **Read-only reviews** MUST deliver the affected-outlet inventory and pre-publication check plan without generating artifacts or executing canary runs.
-   - **Authorized implementation**: Validate the exact outgoing payload before it reaches the publisher, running in a temp directory with synthetic data—MUST NOT trigger a real external publication during testing. Run a fictitious canary secret through the real entry: outermost exit MUST be non-zero, delivery MUST abort, and the error MUST report location and remedy **without echoing the matched secret**. After replacing the canary on that failed fixture, the same entry MUST produce a valid readable artifact; list every other outlet still uncovered. Reuse the same command in CI where available, or guard local export first in small projects.
-
-## Required Receipt
+Summarize in plain language, ending with:
 
 ```text
-Verdict | <Read-Only Wiring Plan / Local Gate Landed / CI Job Verified (Merge Protection Unverified) / CI Gate & Branch Protection Verified>: <failure caught & entry wired>
-Evidence | obligation=<clause or issue>; runs=<good/bad/bypass/recovery exit codes, or "bypass & plan above" for read-only>; consumer-readback=<result or "N/A (read-only)">
-Gaps | cost-and-blindspots=<latency/false-positives/false-negatives/uncovered-outlets>; retirement=<when to remove or replace>
+Verdict | <Read-Only / Local Gate / CI Verified / CI & Protection>: <defect & entry>
+Scope | obligation=<clause/issue>; entry=<command/workflow>
+Proof | four_way=<good/bad/bypass/recovery exits/"read-only">; readback=<result/"N/A">
+Gaps | cost_blindspots=<latency/uncovered>; retire_when=<condition>
 ```

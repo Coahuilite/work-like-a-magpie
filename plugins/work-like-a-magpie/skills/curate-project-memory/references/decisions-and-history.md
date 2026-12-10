@@ -22,3 +22,9 @@ Recurring misses justify tightening checks or gates protecting the active contra
 Magpie's [privacy threshold decision](https://github.com/yetone/magpie/commit/e96a8d2d400ae6328b7d7b60d39c9dcc7001cf61) recorded local maintainer observations across 2,000 real sessions plus labeled samples: raising the model threshold cut false positives but missed redacting real names, so the default threshold was kept. The commit captured model version, sample scope, comparison method, and trade-off—readers without the private transcripts can audit the reasoning, but cannot independently recompute the numbers.
 
 For similar private measurements, commit only the minimum auditable record: exact version and method, disclosable sample scope and summary metrics, the decision made, and an explicit note that independent recomputation is impossible without the private raw data. You MUST NOT attach per-person records or local private file paths, and MUST NOT copy another project's threshold as your own default.
+
+## Ownership, Lesson Entries & Handoff Intake (Preserved Rules)
+
+- **Ownership & stale memory**: An approver or recent committer is not automatically the current owner (mark unknown if unverified). When personal memory or old chats conflict with project files at the target version, explicitly name the superseded claim alongside the active clause and version.
+- **Lesson carrier & entry fields**: If the target repo has no lessons file yet, keep notes in issues/existing docs first—creating a new lessons file requires authorization. Each appended lesson entry MUST record applicability conditions, prior incident commit/issue reference, and `Seen` count.
+- **Handoff receiver verification**: Marking 5 `Sent Handoff` slots records only what the sender delivered; the receiving session MUST independently inspect files, run commands, and record what it actually received and ran (`Received / Used`).

@@ -20,8 +20,6 @@
 - **要求**：交接中每个待决议题必须附上去敏后的事故要点，或获准的本机取证方式；下游项目名、本机路径与私有原文留在仓外（如封存的 `ΔSpec`），不得为补证据而写进公开仓文件。
 - **Seen**: `1`
 
-## L4 · HOLD 期间的修补不得超出已封存 `ΔSpec`，盲审以 3 轮为上限
-- **适用条件**：执行 `gate-spec-merge` 判 `HOLD` 后修补候选、准备重跑盲观察时。
-- **事故与教训**：`0.6.0` 实施中（基线 `4974f4b`），每轮盲观察列出的措辞歧义都被逐条修补，其中加入了 `ΔSpec` 未要求的细则（主工作树实施路径、混合工作树拆提交句），新文字又引出新歧义，盲审跑到 6 轮仍不闭合，大量消耗额度；删回 `ΔSpec` 范围后问题才收敛。这违反了“未获批内容不得纳入增量”的既有承诺。
-- **要求**：判 `HOLD` 后只修漏实现、未批改动、回归与会改变代理行为的冲突，纯措辞问题记入后续待办；修补不得新增 `ΔSpec` 外的规则，确需新增须先重新封存。同一变更盲审最多 3 轮，第 3 轮仍不闭合时停下查根因，不开第 4 轮。
-- **Seen**: `1`
+## L4 · 已晋升：`HOLD` 修补禁超 `ΔSpec` 且盲审以 3 轮为上限（原出处 `4974f4b`）
+- **现行落点**：已晋升进 [plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md)（及 EN 对等正文）、[delta-reconciliation.md](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/references/delta-reconciliation.md) 与 [AGENTS.md](AGENTS.md#自治边界)。
+- **留存指针**：源于 `0.6.0` 盲审因 `HOLD` 期新增范围外条款滚到 6 轮的真实事故（基线 `4974f4b`）；细则已归口现行规范，此处仅留出处防退化。

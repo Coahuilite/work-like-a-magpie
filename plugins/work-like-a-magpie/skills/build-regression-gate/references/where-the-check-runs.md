@@ -20,6 +20,19 @@ When docs changed without rebuilding search indexes, a Node CI check caught it�
 
 When a repository needs to block vague commit subjects or incomplete four-section commit bodies mechanically, wire the gate ONLY **after explicit maintainer authorization** (never modify local Git hooks silently):
 
-- **Local wiring**: Keep the validator in a tracked repo path (e.g., `.githooks/commit-msg` invoking a zero-dependency checker) and enable it via `git config core.hooksPath .githooks`; automatically pass standard system commits (`Merge`, `Revert`, `fixup!`, `squash!`, `amend!`).
+- **Local wiring**: Keep a pure, Git-free validator in a tracked repo path (e.g., `.githooks/commit-msg` explicitly passes staged paths—including both rename endpoints—to a zero-dependency checker) and enable it via `git config core.hooksPath .githooks`. Support fail-closed tiered validation (pure `docs`/`chore`/`style` commits on non-strict paths require only a clear Conventional subject; code, spec, or standalone invocations enforce the four sections). System commits (`Merge`, `Revert`) pass automatically; `fixup!`/`squash!` belong only on temporary branches and must be rewritten before mainline.
 - **Optional CI backstop**: Multi-contributor repos can invoke the same checker in PR checks to catch local `--no-verify` bypasses.
-- **Four-run proof**: Good run (valid subject + four non-empty sections) exits 0; bad run (vague subject or missing/empty section) exits 1 naming the defect; bypass run (unset `hooksPath` or `--no-verify` lets the bad message pass, proving the gate itself blocked it); recovery run restores wiring and passes the good message with exit 0.
+- **Four-run proof**: Good run passes with exit 0; bad run (vague subject, strict-path disguise under `docs:`, or missing/empty strict section) exits 1 naming the defect; bypass run (`--no-verify` or unset `hooksPath`) lets the bad message pass; recovery run restores wiring and passes the good message with exit 0.
+
+## Graduating Repeatable Stub Blind Spots into Permanent Probes
+
+When routine verification repeatedly hits the same missing real entry point—or offline mock/stub tests stay green (`2000/2000`) while real runtime fails—build one minimal repeatable probe as a dedicated gate rather than inflating mock assertions:
+
+1. **Cross the real boundary**: A headless/CLI probe counts ONLY when it exercises the actual adapter, parser, serialization, or runtime boundary where the incident occurred (not a synthetic stub that bypasses it).
+2. **Prove it fails on the broken real path**: Disable the real branch or inject the historical bad case and confirm the probe exits non-zero with a clear diagnostic, then recover to exit 0.
+3. **Keep Day-0 separate**: Do NOT turn this gate into a greenfield onboarding guide; brand-new repos without regressions should establish one key real user path via project onboarding docs first, and promote probes here once a repeatable failure class needs permanent blocking.
+
+## Additional Gate & Outlet Discipline (Preserved Rules)
+
+- **Derived artifacts & cross-project claims**: Never hand-edit generated derived artifacts (edit only sources so staleness checks fail until rebuilt). Claiming cross-project validity requires real positive/negative runs on an independent repo—never copy thresholds blindly.
+- **Private checks & pre-publication safety**: Private-sample verification requires separate clearance in an isolated environment. Read-only pre-publication reviews MUST NOT generate artifacts or run canaries; authorized canary tests MUST NEVER trigger real publication, MUST report offending location and fix without echoing the secret, and recovery MUST produce a readable valid artifact from the same entry.

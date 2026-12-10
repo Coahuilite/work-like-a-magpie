@@ -1,6 +1,6 @@
 # Work like a Magpie（中文说明）
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -54,22 +54,31 @@ flowchart LR
 | 怎么让可复现的错误下次在常用命令里被机械拦住？ | [build-regression-gate](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) | 尊重仓规的机械门禁或发布前出口防泄露闸门，及好例/坏例/绕过（唯一或双生守卫）/恢复四组回执 |
 | 要修订权威主规格（`Spec₀`）或插件规则，怎样先封存增量、再证明双向闭合后归档？ | [gate-spec-merge](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) · [EN](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) | 端到端规格合入闸门：动手前仓外封存 `ΔSpec`、宜在独立 delta worktree 实施、独立盲观察 `ΔObs`、双向集合对账与 `HOLD / READY / MERGED` |
 
-### 可选：放进目标仓 `AGENTS.md` 的常驻时机表
+### 可选：放进目标仓 `AGENTS.md` 的三档总览与常驻时机表
 
-技能要靠代理自己想起来调用。把下面这张表放进目标仓常驻加载的 `AGENTS.md`，每次会话都能看到“什么时候先用哪项技能”（本插件不另设路由技能）：
+技能要靠代理自己想起来调用。把下面这套全局三档（`L0` 快车道 / `L1` 日常代码道 / `L2` 规格闸门）与时机表放进目标仓常驻加载的 `AGENTS.md`（本插件不另设路由技能）：
+
+- **L0（全局快车道）**：可机械证明零语义的小修（断链、格式、README 文件树同步）→ 静态门禁直过。
+- **L1（日常代码道）**：现行契约内的代码/配置改动 → `verify-change`（支持 Test-First、反手破坏防 Stub 假绿与只读复核）。
+- **L2（权威规格闸门）**：改权威规格/`SKILL.md`/公共 Schema（L0 除外）、碰六类契约或 L1 返工 `>= 2` 次 → `gate-spec-merge`（轻量澄清 vs 全量闸门；隔离 Spike 原型探索豁免；`<= 3` 轮盲审熔断；支持事前绑定条件的本地归档授权）。
 
 | 时机 | 先用 |
 |---|---|
+| 新仓冷启动或缺少真实运行态验证路径 | 先按项目启动文档跑通 1 条关键用户真实路径（无头探针须穿过真实边界）；可重复 Stub 假绿再走 `build-regression-gate` |
 | 收到反馈、工单、提案或外部补丁，要定范围 | `scope-change` |
-| 要修订权威规格或插件规则，动手之前 | `gate-spec-merge`（仓外封存 `ΔSpec`，宜开独立 delta worktree） |
+| 要修订权威规格或插件规则（`L2`），动手之前 | `gate-spec-merge`（仓外封存 `ΔSpec`，宜开独立 delta worktree） |
 | 要弄清真实生效链路，或接手别人的半成品 | `trace-subsystem` |
-| 签收改动，或有条件放行后补齐了证据 | `verify-change` |
+| 签收改动（`L1`），或有条件放行后补齐了证据 | `verify-change` |
 | 实施、提交、推送、发布或交接收口之前 | `curate-project-memory`（先对照经验条目的适用条件） |
-| 同类错误要在常用命令里被机械拦住 | `build-regression-gate` |
+| 同类错误或反复假绿要在常用命令里机械拦住 | `build-regression-gate` |
 
 ---
 
-## `0.4.0` 的两大工程亮点
+## `0.7.0` 核心工程特性
+
+- **全 12 份 `SKILL.md` 硬瘦身（`<= 3,000` UTF-8 字节）与 3–4 行大白话回执**：主文件仅留 Happy Path、核心红线、短祈使步骤与一层 `references/*.md` 指针，并由 `check-format.mjs` 静态强制拦截反弹。
+- **本地可逆先干完再汇报（Proceed, then present）**：本地未推送提交、原子拆提交、隔离副本测试与写权限内更新经验直接执行并带证据汇报；停手请示严格收窄到六类契约与不可逆/对外红线。
+- **失败关闭的分档提交门禁与一键盲包脚本**：`check-commit-msg.mjs` 支持由 `.githooks/commit-msg` 显式传入暂存区路径（纯非严格文档/杂项仅查标题，代码/规格/门禁/无路径调用严格四段）；`acceptance/make-blind-pack.mjs` 一键剥离 `.git`/无关文档并输出无 CRLF 刷屏的 `git -c core.autocrlf=false diff --no-index --stat`。
 
 ### 1. 受控双语规范用语（三层落地，无伪 DSL）
 普通中英互译极易造成执行强度漂移（如英文祈使句 `append` 被软译为 `可记入`、条件祈使 `read` 被软译为 `按需阅读`）。本项目借鉴 ASD-STE100、RFC 2119/8174 与 GB/T 1.1，在每份 `SKILL.md` 顶部写入 1 行规范用语图例，实行“步骤内条件在前祈使句 + 红线闭环 5 槽映射”：
@@ -104,8 +113,9 @@ flowchart LR
 git clone https://github.com/Coahuilite/work-like-a-magpie.git
 cd work-like-a-magpie
 codex plugin marketplace add . --json
-codex plugin add work-like-a-magpie@magpie-local --json      # 英文主包
+# 除非宿主显式按插件命名空间隔离，同一宿主建议只装单语包（避免中英双装路由撞车）：
 codex plugin add work-like-a-magpie-zh@magpie-local --json   # 中文平行包
+# 或：codex plugin add work-like-a-magpie@magpie-local --json  # 英文主包
 ```
 
 随后可通过 `$work-like-a-magpie-zh:scope-change ...` 或 `$work-like-a-magpie-zh:gate-spec-merge ...` 显式调用。隔离 `CODEX_HOME` 试装步骤见 [acceptance/REPLAY.md](acceptance/REPLAY.md#本地安装与发现)。

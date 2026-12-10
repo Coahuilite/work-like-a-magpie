@@ -49,7 +49,13 @@ Untested:
 - Not run on remote CI runners; verified on local Node.js 24 only.
 ```
 
+## Tiered Commit Structure (Strict vs. Relaxed)
+
+- **Relaxed tier (non-strict docs / chore / style)**: Applies ONLY when the commit type is `docs`, `chore`, or `style` (no `!` breaking marker) AND every staged path (including both old and new paths on renames) is a pure non-spec doc/meta file (not code, scripts, hooks, `plugins/`, `AGENTS.md`, `spec.md`/`specs/`, or `acceptance/`). Requires only a clear, non-vague Conventional Commit subject; structured body is optional.
+- **Strict tier (code, specs, gates, breaking `!`, or standalone CLI without paths)**: Requires a clear subject plus `Trigger`, `Rationale`, `Verification` (affected entry points vs. actually run commands & exit codes), and `Untested`. Never use silence to imply "fully tested": if affected entries exceed run entries, list the gap explicitly. When no automated test exists yet, try a real manual/CLI call first; if genuinely unrunnable, commit is allowed only when `Untested` records `exact gap + owner + backfill condition` (must-sign behaviors cannot claim `Pass`, and hitting the same gap again is not a fresh exemption).
+- **Repo format precedence & post-commit check**: Follow the target repo's existing commit format and history language first (still keeping the four traceable facts on strict commits). After committing, verify `git merge-base --is-ancestor <base> HEAD` and re-check key paths from a clean checkout.
+
 ## Rewrite Discipline for Squash, Merge, and Amend
 
-- **Squash / Merge**: Never dump raw `wip`, `fix typo`, or `try again` commit chains into the merged body; rewrite into one clean subject and four sections describing the final merged state, listing only checks actually run against that final state.
+- **Squash / Merge / `fixup!`**: Temporary `fixup!`/`squash!` commits belong only on private/feature branches and MUST be rewritten before landing on mainline. Never dump raw `wip`, `fix typo`, or `try again` commit chains into the merged body; rewrite into one clean subject and body describing the final merged state, listing only checks actually run against that final state.
 - **Amend**: After editing files or re-running checks with `git commit --amend`, update `Rationale`, `Verification`, and `Untested` so no stale test claim survives.

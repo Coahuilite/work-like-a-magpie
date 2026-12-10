@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 
 const SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 const EXPECTED_SKILL_COUNT = 6;
+const MAX_SKILL_BYTES = 3000;
 const CANONICAL_SKILLS = [
   'build-regression-gate',
   'curate-project-memory',
@@ -542,6 +543,8 @@ function checkSkill(dir, report) {
       }
       if (!body.trim()) report(file, '操作正文不能为空');
       if (body.replace(/\n$/, '').split('\n').length > 500) report(file, '正文超过 500 行');
+      const skillBytes = Buffer.byteLength(text, 'utf8');
+      if (skillBytes > MAX_SKILL_BYTES) report(file, 'SKILL.md 超过 ' + MAX_SKILL_BYTES + ' 字节上限 (' + skillBytes + ' B)');
       checkNormativeHygiene(file, body, bodyStart, report);
       docs.set(file, { body, bodyStart });
     } catch (error) { report(file, error.message); }

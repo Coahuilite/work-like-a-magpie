@@ -1,6 +1,6 @@
 # Bidirectional Spec-Delta Reconciliation Rules
 
-Use this reference during Step 4 and Step 5 of the spec-merge gate to classify every item objectively and prevent blind-audit bloat.
+Use this reference across the spec-merge gate to classify every item objectively and enforce mode, round, and archive rules.
 
 ## 1. Bidirectional Classification Matrix (`ΔSpec` vs. `ΔObs`)
 
@@ -18,15 +18,27 @@ Unseal `Spec₀` first, then `ΔSpec`, only **after** `ΔObs` is locked. Classif
 
 **Single-bucket precedence (avoid double-counting)**: If an item fits more than one bucket, assign the highest-severity bucket in this order: `Conflict` > `ΔSpec \ ΔObs [Missing Impl]` > `ΔSpec \ ΔObs [Untested]` > `ΔObs \ ΔSpec [Unapproved Extra / Regression]` > `Undetermined` > `Matched` / `Baseline`.
 
-## 2. Mandatory `HOLD` Triggers
+## 2. Mandatory `HOLD` Triggers, Severity Triage & 3-Round Ceiling
 
-Issue `HOLD` immediately if ANY of the following holds:
+Issue `HOLD` immediately if ANY behavioral defect holds (NEVER waive a behavioral defect under a minor/non-blocking label):
 
 1. One or more items fall into `Missing Impl`, `Unapproved Extra / Regression`, `Conflict`, or `Undetermined`.
 2. A required verification surface is `Untested` with no written maintainer waiver.
-3. Any protected adjacent invariant changed behavior or suffered unapproved regression.
+3. Any protected adjacent invariant changed behavior, suffered regression, or suffered a bilingual polarity/double-negation flip.
 4. Any of the six contract categories (**defaults, billing/cost, compatibility, success semantics, deletion behavior, irreversible user migrations**) changed without a written approval reference.
-5. `Spec₀` moved on mainline since Step 1 sealing (rebase `ΔSpec` and re-reconcile before archiving).
+5. `Spec₀` moved on mainline since Step 1 sealing, candidate SHA changed after `READY`, or main working tree has unrelated edits (rebase `ΔSpec` and re-reconcile before archiving).
+
+- **Non-blocking backlog**: Pure wording polish that does not alter agent behavior, triggers, or obligations does NOT force `HOLD`; log it for follow-up.
+- **No out-of-`ΔSpec` fixes during `HOLD`**: Fixing a `HOLD` MUST NOT invent new rules outside sealed `ΔSpec`. If scope truly needs to expand, seal `ΔSpec@rev+1` first.
+- **3-round hard ceiling**: A single change runs at most **3 blind review rounds**. If Round 3 still fails to close, stop and diagnose the root cause (usually scope creep or ambiguous spec structure); MUST NOT auto-promote to `READY`.
+
+## 2.5 Lightweight Clarification vs. Full Spec Gate & Pre-Bound Archive Auth
+
+- **Lightweight Clarification**: Permitted ONLY when trigger conditions, mandatory read paths, and all existing obligations stay unchanged; still runs 1-pass history-free bilingual blind cross-read and bidirectional reconciliation.
+- **Full Spec Gate**: Mandatory for ANY cross-entry relocation (such as slimming a main spec and moving clauses into `references/`), batch compression, redline/6-contract/isolation edit, or whenever classification is uncertain.
+- **Pre-Bound Conditional Archive Authorization**: Maintainers MAY grant upfront local archive authorization bound strictly to `(Spec₀@ver, ΔSpec@rev, target branch)`. On `READY`, execute the local merge in two ordered checks: **before writing**, verify (1) candidate SHA unchanged since `READY`, (2) `Spec₀@ver` unmoved, and (3) main working tree clean of unrelated edits (if unrelated edits exist, return to `HOLD` and MUST NOT self-clean or revert them); **after writing**, run (4) consumer readback—if readback fails, return to `HOLD` and MUST NOT mark `MERGED`.
+- **Pre-edit seal, fallback & contamination details**: When sealing `ΔSpec`, explicitly exclude unapproved drafts, number approved items by observable behavior (`D1..Dn`), and list protected adjacent invariants. If heavy repo constraints prevent using a `delta/<topic>` worktree, record the fallback workspace and reason in the receipt. If the blind observer encounters an intent clue mid-run, log the exact contamination step and downgrade subsequent clue-dependent checks to `Informed Review`.
+- **Blind-pack & Windows hygiene**: Always build blind snapshots in a fresh stripped copy (never hand over a `.git` worktree file), run `git -c core.autocrlf=false diff --no-index` (treating exit `1` as normal diff), and keep external non-interactive CLI `-o` summary files separate from the full observer report path.
 
 ## 3. Partial Merge Conditions
 

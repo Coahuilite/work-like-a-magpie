@@ -15,16 +15,21 @@
 | [LESSONS.md](LESSONS.md) | 本仓真实工程教训（事件驱动，晋升即收缩） | 只记违反本仓既有承诺的真实事故；未获裁决的提议不得写入。 |
 | [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) | 中英人类入口与包文件树 | 增删包内文件时，**同一提交**同步两份文件树。 |
 
-## 技能时机表（本仓）
+## 技能时机表与三档总览（本仓）
+
+- **L0 全局快车道**：可机械证明不改语义的小修（断链、锚点、纯格式、README 文件树同步）→ 静态门禁直过，跳过 `verify-change` 与 `gate-spec-merge`。
+- **L1 日常代码道**：现行契约内的代码/脚本/测试改动 → `verify-change`（支持 Test-First 免二次撤回、反手破坏防 Stub 假绿、只读复核支路）。
+- **L2 权威规格闸门**：触及 `plugins/`、`SKILL.md` 或公共 Schema（L0 除外）、六类契约，或 L1 返工 `>= 2` 次 → `gate-spec-merge`（轻量澄清 vs 全量闸门；探索期 Spike 豁免，收敛后再封存）。
 
 | 时机 | 先用 |
 |---|---|
 | 收到反馈或提案，要定范围 | `scope-change` |
-| 要改 `plugins/` 行为规范，**动手之前** | `gate-spec-merge`：仓外封存带时间戳的 `ΔSpec`，宜在独立 `delta/<topic>` worktree 实施 |
+| 新仓冷启动或缺少真实运行态验证路径 | 先按项目接入文档跑通 1 条关键用户真实路径（无头探针须穿过真实边界）；反复假绿再走 `build-regression-gate` |
+| 要改 `plugins/` 行为规范（L2），**动手之前** | `gate-spec-merge`：仓外封存带时间戳的 `ΔSpec`，宜在独立 `delta/<topic>` worktree 实施 |
 | 要弄清真实生效链路，或接手别人的半成品 | `trace-subsystem` |
-| 签收改动，或有条件放行后补齐了证据 | `verify-change`：交回原复核者或同级新复核者改判 |
+| 签收改动（L1），或有条件放行后补齐了证据 | `verify-change`：交回原复核者或同级新复核者改判 |
 | 实施、提交、推送、发布或交接收口之前 | `curate-project-memory`：先按 [LESSONS.md](LESSONS.md) 各条适用条件逐条对照 |
-| 同类事故要机械拦住 | `build-regression-gate` |
+| 同类事故或反复 Stub 假绿要机械拦住 | `build-regression-gate` |
 
 ## 双语规范用语
 
@@ -48,11 +53,11 @@
 
 ## 自治边界
 
-规则已能定的事直接做，并在回执里说明依据，不把选择题抛给维护者；只在规则覆盖不到或属于红区时请示，请示时给出推荐项。
+实行 **先干完再带证据汇报（Proceed, then present）**：先查本仓、同级仓与既有规则再决定是否发问；规则已能定的本地可逆操作直接完成并在回执中用大白话说明依据，不把选择题抛给维护者；只在规则覆盖不到、涉及六类契约变更或不可逆/对外红区时停手请示，请示时给出推荐项。
 
-- **绿区（直接做并自证）**：修断链、锚点与格式错误；同步双语 README 文件树；清理包内未定义代号或本机路径；补强 `acceptance/check-format.mjs` 与 `acceptance/scripts.test.mjs`；按约定写结构化提交正文。
-- **黄区（做好、给证据、再交审）**：改 `SKILL.md` 或随包参考措辞、同步中英双包并过双语与盲态校对、新增离线验收夹具、升版本号。**改 `plugins/` 行为规范时，必须先在仓外封存带时间戳的 `ΔSpec` 再动手，并走 `gate-spec-merge` 盲观察与双向对账；宜在独立 `delta/<topic>` worktree 实施（主工作树守住基线不动），合回后删除该 worktree 与分支。**
-- **红区（先停手，给选项由维护者拍板）**：增减技能数或调整六项职责边界；引入 MCP 或常驻调度器；改写已封存的历史回执；改发布或上架策略；联网拉取未授权依赖或对外发送材料。
+- **绿区（直接做并自证）**：L0 断链、锚点与格式修复；同步双语 README 文件树；清理包内未定义代号或本机路径；补强 `acceptance/check-format.mjs` 与 `acceptance/scripts.test.mjs`；隔离副本测试；按判据拆提交并做本地未推送提交；写权限内更新本地经验条目。
+- **黄区（做好、给证据、再交审）**：改 `SKILL.md` 或随包参考、同步中英双包并过双语与盲态校对、新增离线验收夹具、升版本号。**改 `plugins/` 行为规范时，必须先在仓外封存带时间戳的 `ΔSpec` 再动手，并走 `gate-spec-merge` 盲观察与双向对账（`<= 3` 轮硬上限、`HOLD` 只拦行为缺陷、禁在 `HOLD` 期增范围外规则）；宜在独立 `delta/<topic>` worktree 实施（主工作树守住基线不动），探索期可在隔离 Spike 分支试错；合回前须具备明确或事前绑定的归档授权并通过三项合前核验，写入后通过消费者回读，合回后删除该 worktree 与分支。**
+- **红区（先停手，给选项由维护者拍板）**：增减技能数或调整六项职责边界；六类契约变更（默认值、计费/成本、兼容性、成功语义、删除行为、不可逆迁移）；引入 MCP 或常驻调度器；改写已封存的历史回执；改发布或上架策略；联网拉取未授权依赖、强推、删生产数据或对外发送材料。
 - **推送 `main`（自治）**：静态测试全绿、需要盲审的已签收 `READY`、已按 [LESSONS.md](LESSONS.md) 逐条对照后，代理可自行 `git push` 到 `main`，事后报告推送范围；不推临时或 delta 分支、不打 tag、不 force push。这不属于红区的“对外发送材料”。
 
 ## 版本号（语义化版本）
@@ -72,10 +77,11 @@
 **主验收是 Agent Plugins 静态测试**，零依赖、离线可跑：
 
 ```bash
-node ./acceptance/check-format.mjs                       # 改 plugins/ 后必跑：双包清单、技能格式、中英对称、规范用语与披露结构
-node --test ./acceptance/scripts.test.mjs                # 改 acceptance/*.mjs 后必跑：验收脚本黑盒自测
-git config core.hooksPath .githooks                      # 启用本仓受管 commit-msg 门禁
-node ./acceptance/check-commit-msg.mjs <commit-msg-file> # 单独校验一份提交信息
+node ./acceptance/check-format.mjs                                   # 改 plugins/ 后必跑：双包清单、<=3000B 技能上限、中英对称、规范用语与角色分离
+node --test ./acceptance/scripts.test.mjs                            # 改 acceptance/*.mjs 后必跑：验收脚本黑盒自测
+git config core.hooksPath .githooks                                  # 启用本仓受管 commit-msg 分档门禁
+node ./acceptance/check-commit-msg.mjs <commit-msg-file>             # 单独校验提交信息（支持 --path / --paths-file；无路径时默认严格）
+node ./acceptance/make-blind-pack.mjs <before-ref> <after> <out-dir> # 一键打物理剥离盲包并跑 -c core.autocrlf=false diff --no-index --stat
 ```
 
 - `check-format.mjs` 对照官方 Schema 时加 `--schema <file>`；验证独立副本时加 `--package <dir>`（不得与 `--repo <dir>` 混用）。详见 [acceptance/REPLAY.md](acceptance/REPLAY.md#根清单与技能格式)。
@@ -86,5 +92,5 @@ node ./acceptance/check-commit-msg.mjs <commit-msg-file> # 单独校验一份提
 
 - **一处维护**：现行规则留在所属文件，前因后果留在 Git 历史，文件里不堆更新日志；一次性交接文件（如根目录 `HANDOFF-*.md`）消费落地并提交后删除。
 - **提交身份**：用 `gh api user` 取得的维护者姓名与 GitHub noreply 邮箱（`<id>+<login>@users.noreply.github.com`）提交，不改全局 git 配置；不得擅自添加 AI 助手协作者尾注（如 `Co-Authored-By: Claude`）。
-- **结构化提交正文**：涉及插件、研究或验收脚本的提交，正文写四段——触发来源 / 变更与取舍理由 / 实跑验证（命令、退出码、正反例）/ 未测范围。
+- **分档结构化提交正文**：经 `.githooks/commit-msg` 校验时，纯非严格文档/杂项（`docs`/`chore`/`style` 且未触及代码、规格、`plugins/`、`AGENTS.md` 或 `acceptance/`）仅需清晰规范标题；涉及代码、插件、规格、门禁或无路径独立校验时，正文写齐四段——触发来源 / 变更与取舍理由 / 实跑验证（受影响入口 vs 实跑命令、退出码、正反例）/ 未测范围（不得靠沉默隐瞒未测盲区）。`fixup!`/`squash!` 仅限临时分支，合入主干前须重写。
 - **变更即同步**：改文件树、入口命令或外部契约时，同一提交改对应文档；纯内部整理且对外不变时，文档不动。

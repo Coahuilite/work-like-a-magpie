@@ -23,3 +23,9 @@ In Magpie's [maintainer response on issue #2118](https://github.com/yetone/magpi
 > - **Deferred pending decision**: Gateway-executed tool loops; hand off to the maintainer owning billing and gateway architecture to weigh multi-turn cost and streaming compatibility.
 
 If the target project has not even authorized exploration, list only the pending options and consequences without starting exploratory code.
+
+## Scoping Edge Rules (Preserved Details)
+
+- **Raw facts & surface fidelity**: Never close an issue solely because a different surface cannot reproduce it; when the reporter omits raw payload bytes, record the input gap explicitly.
+- **Authority conflicts & drafts**: Resolve conflicting accepted sources by the project's stated precedence (stop for the maintainer if none or still conflicting). Treat old chat intents as pending confirmation, and never write an unapproved draft into active commitments.
+- **Local-only evidence & spec-amendment pinning**: When required evidence stays local-only, state both the approved local observer and the allowed summary scope. When flagging a spec-amendment behavior, note that its off-repo seal must bind the baseline version and number approved items by behavior (`D1..Dn`).

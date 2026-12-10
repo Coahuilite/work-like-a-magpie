@@ -1,51 +1,37 @@
 ---
 name: trace-subsystem
-description: Trace a real user action through routing state to the active implementation, sibling branches, downstream derived artifacts, and verification entry points when onboarding to a subsystem, suspecting the wrong code path, or debugging multi-state routing. Delivers bidirectional navigation or an interrupted handoff note. Do not use to override product scope decisions or perform final release sign-off.
+description: Trace a real user action through routing state to the active implementation, sibling branches, downstream derivatives, and verify entries when onboarding, suspecting the wrong path, or debugging multi-state routing. Not for product scope rulings or release sign-off.
 ---
 
-# Find the Path This Request Actually Takes
+# Find the Path This Request Actually Runs
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
-## Authority & Stop Redlines (Check First)
+## Redlines
 
-- **Write navigation or external comments only when authorized**: Returning call chains and signposts in your reply requires no repo write permission (still subject to disclosure boundaries). Editing repository subsystem pages, module docs, or in-code signpost comments—and posting claims or handoffs to external issues/PRs—requires explicit task authorization; **finding the path does NOT grant write permission**. If the task is read-only or investigation-only, make zero repository edits and zero external writes.
-- **Respect offline and command boundaries**: Before running any probe or verification command, confirm it is within task authorization and check whether the tool auto-downloads dependencies or toolchains over the network. Out-of-bounds runs MUST NOT count as valid evidence.
-- **Keep facts separate from inference**: Label every hop seen only in source and not executed in the real host or target environment `source-inferred`; you MUST NOT sign it off as runtime-verified. Product trade-offs go to the maintainer and MUST NOT be decided by a call trace.
+- **Tracing != write clearance**: Sharing paths in chat needs no write permission (obey disclosure bounds). Editing repo signposts/comments or posting public issue claims/handoffs MUST be authorized.
+- **Command & network bounds**: Verify command authorization and external fetches before running probes; out-of-bounds runs MUST NOT count as evidence.
+- **Observed vs. inferred**: Unexecuted hops MUST be labeled `source-inferred`, never observed fact. Escalate product trade-offs to the maintainer.
 
 ## When to Skip
 
-You MAY skip full subsystem tracing for self-contained single-file logic with a single entry point and no migration states, routing branches, or cross-module derived artifacts.
+Single-file logic with one entry point and no migration state, routing branches, or cross-module derivatives MAY skip full tracing.
 
 ## Steps
 
-1. **Select the isolation mode FIRST (before reading history or comments)**
-   - **Independent cold-start evaluation**: Only when explicitly testing whether repository navigation lets an uninformed session take over alone, stop here BEFORE reading mainline commits, issue threads, or prior notes, and follow [Cold-Start Takeover Evaluation](references/cold-start-eval.md) in an isolated pre-fix checkout.
-   - **Normal production tracing (default)**: Check recent mainline commits and read the target issue thread **to the very last comment** to see whether a fix, a contributor patch, or an active claim already exists. Do NOT skip existing issue clues during normal production work.
-   - **Concurrent claims**: When authorized for multi-session work and external issue writes, post a claim before editing. Before taking over a claim with no commit or new finding for over a day, verify the prior owner has no active long-running job, then record the prior stopping point on takeover.
+1. **Pick isolation mode first**: For blind takeover tests, stop before reading history/threads and follow [cold-start-eval.md](references/cold-start-eval.md). Otherwise check recent mainline commits and read the thread to its last comment; claim publicly before parallel edits if authorized (confirm stale claims > 1 day are idle).
+2. **Trace the real path**: Lock action, version/SHA, and routing state; follow `entry -> dispatch -> active symbol -> side effect -> consumer readback` (matching names are candidates, not proof). When old/new paths coexist, read [migration-ownership.md](references/migration-ownership.md). Label hops `observed-run / source-inferred / unverified` and preserve many-to-many branches.
+3. **Run three sweeps**: Check **siblings** (adapters, guards, errors), **downstream derivatives** (caches, indexes, assertions, breakpoints), and **first-hand external facts** (or write `Not tried against <target>`).
+4. **Leave signposts & isolate parallel work**: When authorized, update the owning page (`clause <-> state -> caller -> active symbol -> verify & untested`) and add reverse signposts in misleading legacy files; keep parallel edits in separate worktrees with full logs.
+5. **Hand off if interrupted**: State ruled-out causes, counter-evidence, and next check; for cross-session handoff read [handoff.md](references/handoff.md) and fill the 3 sender lines.
 
-2. **Pin the starting point and follow the whole path hop by hop**
-   - Fix the user action, exact version (branch, commit SHA, or artifact version), and any routing state (saved config, migration state, host selection).
-   - Start from the repository's normal entry point (`AGENTS.md`, subsystem index, or module README), then trace from the actual triggering command, UI, or consumer: `registration -> dispatch -> active component -> side effects / persistence -> real consumer readback`. **A function with a matching name is only a candidate, never proof it ran.**
-   - When legacy and new implementations coexist or only migrated users fail, read [Migration Ownership Tracing](references/migration-ownership.md). Label every hop with repo, version, relative path, symbol, and evidence tier (`observed-run`, `source-inferred`, or `unverified` with the exact gap). Preserve many-to-many routing branches rather than collapsing them into one linear chain.
+## Receipt
 
-3. **Run three anti-omission sweeps**
-   - **Check every sibling**: Search for same-shape adapters, subcommands, guard branches, and user-facing error messages; mark each as needing sync or staying unchanged so you never fix only the single reported branch.
-   - **Trace every downstream derivative**: List caches, persisted copies, generated indexes, test assertions, or responsive layout breakpoints built on the old meaning that MUST be re-derived or re-tested.
-   - **Verify external facts at their source**: For third-party app formats, protocols, or vendor APIs, verify against that app's own matching-version source, binary, real response, or official docs rather than secondhand PR descriptions. When an external host or version cannot be tested, state `Not tried against <target>` explicitly.
-
-4. **Leave bidirectional signposts and keep worktree isolation**
-   - When authorized to update navigation, record in the existing owning page (or a small project's module README): `spec clause(s) <-> subsystem (version, routing state) -> caller(s) -> active component(s) -> verification command and untested bounds` (preserving many-to-many links). When authorized to run verification, execute at least one check from the real entry point. Update in the same change when behavior, interfaces, or states change; leave docs untouched for behavior-preserving internal refactors.
-   - When authorized to edit code, leave a short reverse signpost comment in legacy implementation files that newcomers frequently mis-edit, pointing to the active owner and owning doc.
-   - During concurrent edits, use a dedicated `git worktree`, exclusive full logs (MUST NOT truncate failure logs through a tail pipe that hides test names), and a dedicated commit-message file; MUST NOT check out branches in, commit from, or clean another session's worktree.
-
-5. **Deliver an interrupted handoff when work stops early**
-   - When a normal investigation pauses before resolution, record ruled-out hypotheses, counter-evidence, and the next discriminating check in your reply (or the original issue when external writes are authorized). When handing off across sessions, read [Seven-Line Interrupted Handoff](references/handoff.md) and complete the sender lines.
-
-## Required Receipt
+Summarize in plain language, ending with:
 
 ```text
-Verdict | <Active Path Traced / Bidirectional Nav Updated / Blocked at Gap>: <active owner and key routing condition>
-Evidence | version=<commit SHA or artifact version>; paths=<entry->dispatch->active-symbol->readback (list all branches)>; siblings-and-derivatives=<hits or "none">; run=<command and exit code or "source-inferred">
-Gaps | untested-env=<e.g. Not tried against... or "none">; stopping-point-and-next=<concrete step or "none">
+Verdict | <Path Located / Signposts Updated / Blocked>: <owner & routing split>
+Path | version=<SHA>; chain=<entry -> dispatch -> active -> readback>
+Sweeps | siblings_derivatives=<hits/"none">; runs=<cmd & exit/"inferred">
+Untested | gaps=<Not tried against.../"none">; next=<check/"none">
 ```

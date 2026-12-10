@@ -18,3 +18,9 @@ The [live rerun on #889](https://github.com/yetone/magpie/pull/889#issuecomment-
 2. Pick at least two distinct states (such as legacy path vs. migrated/retired path) and trace each: `who dispatches -> who executes -> what residual role the old code still plays`.
 3. When authorized to edit code, place a reverse signpost comment inside a misleading legacy file naming the current active owner, switching condition, target repo/module path, and what the remaining old code still does.
 4. When handing off an interrupted investigation, state what is ruled out and the next discriminating check—for example: *"Ruled out legacy adapter: current routing state points to the plugin. Remaining hypotheses are host argument marshaling vs. plugin handling; next step is comparing host input against plugin return value."*
+
+## Per-Hop & Sweep Completeness Rules
+
+- Record repo, version, relative path, symbol, and evidence level (`observed-run / source-inferred / unverified` + exact breakpoint) for every hop.
+- For every discovered sibling branch, state explicitly whether it must change in sync or stay unchanged.
+- When authorized to run verification, execute at least one check through the real entry point before concluding.

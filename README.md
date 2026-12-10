@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -54,22 +54,31 @@ Every skill works with **native project contracts/ADRs/issues** and supports **O
 | How do we stop a reproducible failure mechanically on commands changers run? | [build-regression-gate](plugins/work-like-a-magpie/skills/build-regression-gate/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/build-regression-gate/SKILL.md) | Repo-policy-respecting mechanical gate or pre-publication leak guard backed by good, bad, bypass (sole/twin), and recovery runs |
 | About to amend the master spec (`Spec₀`) or plugin rules—how do we seal the delta first and prove it round-trips before archiving? | [gate-spec-merge](plugins/work-like-a-magpie/skills/gate-spec-merge/SKILL.md) · [中文](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md) | Transactional round-trip merge gate: `ΔSpec` sealed off-repo before editing, a dedicated delta worktree (recommended), isolated blind `ΔObs`, bidirectional diff (`ΔSpec \ ΔObs` & `ΔObs \ ΔSpec`), and `HOLD / READY / MERGED` |
 
-### Optional: A Resident Timing Table for Your `AGENTS.md`
+### Optional: A Resident Timing Table & Tier Ladder for Your `AGENTS.md`
 
-Skills only help when the agent remembers to call them. Put this table in the target repository's always-loaded `AGENTS.md` so every session sees which skill comes first at which moment (this plugin ships no separate routing skill):
+Skills only help when the agent remembers to call them. Put this global ladder (`L0` fast lane / `L1` routine code / `L2` authoritative spec gate) and timing table into your repository's always-loaded `AGENTS.md` (this plugin ships no separate routing skill):
+
+- **L0 (Fast Lane)**: Mechanically provable zero-semantic edits (broken links, formatting, README file-tree sync) -> deterministic gates straight through.
+- **L1 (Routine Code)**: Code/config fixes and features within active contracts -> `verify-change` (Test-First, break-on-purpose anti-stub-fake-green, or read-only review).
+- **L2 (Authoritative Spec Gate)**: Edits to authoritative specs/`SKILL.md`/public schemas (outside L0), the six contract classes, or `>= 2` routine reworks -> `gate-spec-merge` (Lite clarification vs. Full gate; isolated Spike prototypes exempt until converging; `<= 3` blind rounds; pre-bound conditional archive auth supported).
 
 | Moment | Use first |
 |---|---|
+| New repo cold-start or missing real-runtime verification path | Follow project onboarding docs to verify 1 key real user path first (headless probes count only when crossing relevant real boundaries); graduate repeatable stub blind spots via `build-regression-gate` |
 | Feedback, an issue, a proposal, or an external patch needs scoping | `scope-change` |
-| About to amend an authoritative spec or plugin rules, before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; a dedicated delta worktree is recommended) |
+| About to amend an authoritative spec or plugin rules (`L2`), before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; isolated delta worktree recommended) |
 | Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
-| Signing off a change, or evidence was supplemented after a conditional approval | `verify-change` |
+| Signing off a change (`L1`), or evidence was supplemented after a conditional approval | `verify-change` |
 | Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match lesson applicability conditions first) |
-| The same failure must be stopped mechanically on everyday commands | `build-regression-gate` |
+| The same failure or stub blind spot must be stopped mechanically | `build-regression-gate` |
 
 ---
 
-## What Makes `0.4.0` Distinct
+## What Makes `0.7.0` Distinct
+
+- **Hard-Slimmed `SKILL.md` (`<= 3,000` UTF-8 bytes each) & 3–4 Line Plain-Language Receipts**: Each skill keeps only its Happy Path, core redlines, short imperative steps, and 1-level `references/*.md` pointers—mechanically enforced by `check-format.mjs`.
+- **Proceed, Then Present**: Locally reversible, reviewable actions (local commits, atomic splits, isolated temp-dir tests, local lesson updates) execute and report with evidence; mandatory stops narrow strictly to the six contract classes and external/irreversible redlines.
+- **Fail-Closed Tiered Commit Gate & 1-Command Blind Packs**: `check-commit-msg.mjs` accepts explicit `--paths-file`/`--path` inputs from `.githooks/commit-msg` (subject-only for pure non-strict doc/chore edits, strict 4 sections for code/spec/gates/standalone); `acceptance/make-blind-pack.mjs` automates `.git`/doc stripping and CRLF-clean `git -c core.autocrlf=false diff --no-index --stat`.
 
 ### 1. Controlled Bilingual Normative Language (No Pseudo-DSL)
 Translation drift silently changes agent behavior (for example, turning English imperative `append` into Chinese permissive `可记入`, or conditional `read` into `按需阅读`). Inspired by ASD-STE100, RFC 2119/8174, and GB/T 1.1, every `SKILL.md` opens with a 1-line normative legend and enforces a closed 5-slot EN↔ZH mapping plus bare imperative steps:
@@ -104,8 +113,9 @@ Both packages are registered in [.agents/plugins/marketplace.json](.agents/plugi
 git clone https://github.com/Coahuilite/work-like-a-magpie.git
 cd work-like-a-magpie
 codex plugin marketplace add . --json
+# Install ONE language pack per host unless your host namespaces plugins explicitly (avoids cross-language routing collisions):
 codex plugin add work-like-a-magpie@magpie-local --json      # English
-codex plugin add work-like-a-magpie-zh@magpie-local --json   # Chinese
+# or: codex plugin add work-like-a-magpie-zh@magpie-local --json   # Chinese
 ```
 
 Invoke directly via `$work-like-a-magpie:scope-change ...` or `$work-like-a-magpie-zh:gate-spec-merge ...`. For isolated `CODEX_HOME` testing, see [acceptance/REPLAY.md](acceptance/REPLAY.md#本地安装与发现).

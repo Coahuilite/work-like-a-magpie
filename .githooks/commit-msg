@@ -1,4 +1,17 @@
 #!/usr/bin/env sh
 set -eu
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-exec node "$REPO_ROOT/acceptance/check-commit-msg.mjs" "$1"
+TMP_BASE="${TMPDIR:-/tmp}"
+TMP_BASE="${TMP_BASE%/}"
+PATHS_FILE="$(mktemp "${TMP_BASE:-/tmp}/wlam-commit-paths.XXXXXX")"
+cleanup() {
+  rm -f "$PATHS_FILE"
+}
+trap cleanup EXIT HUP INT TERM
+git -c core.quotePath=false diff --cached --name-status -M | awk -F '\t' '
+  NF >= 2 { gsub(/\r$/, "", $2); if ($2 != "") print $2 }
+  NF >= 3 { gsub(/\r$/, "", $3); if ($3 != "") print $3 }
+' > "$PATHS_FILE"
+status=0
+node "$REPO_ROOT/acceptance/check-commit-msg.mjs" --paths-file "$PATHS_FILE" "$1" || status=$?
+exit "$status"

@@ -69,6 +69,7 @@ try {
 node ./acceptance/check-format.mjs
 node --test ./acceptance/scripts.test.mjs
 git config core.hooksPath .githooks
+node ./acceptance/make-blind-pack.mjs <before-ref> <after-ref-or-dir> <out-dir>
 ```
 
 如需对照下载到本地的官方 AP 1.0.0 Schema 文件或单独验证某个安装副本，传 `--schema` 与 `--package`：
@@ -82,15 +83,19 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 ### Agent Skills：逐个验技能、受控规范用语与渐进式披露
 
-[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行；同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
+[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行、**每份 `SKILL.md` ≤3000 UTF-8 字节**；同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
 
-### 提交信息门禁（`.githooks/commit-msg`）
+### 提交信息分档门禁（`.githooks/commit-msg`）
 
-启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 自动调用零依赖脚本 [check-commit-msg.mjs](check-commit-msg.mjs)，校验 Conventional Commits 标题、拦截笼统空洞标题，并强制校验四段式正文（中英文四段均可；`Merge` / `Revert` / `fixup!` / `squash!` / `amend!` 自动放行）。全套正反例黑盒自测同样收录在 `acceptance/scripts.test.mjs`。
+启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 由钩子显式提取暂存区路径（含重命名前后两路径）传给纯无 Git 依赖的 [check-commit-msg.mjs](check-commit-msg.mjs)（`--paths-file` / `--path`）：仅当提交类型为 `docs`/`chore`/`style`（无 `!`）且所有路径均属非严格普通文档/元文件时进入宽松档（仅查清晰规范标题，正文可选）；凡触及代码、规格、`plugins/`、`AGENTS.md`、`acceptance/` 或无路径独立 CLI 调用，一律进入严格档校验四段式正文（`Merge`/`Revert` 放行，`fixup!`/`squash!` 仅限临时分支并在合入主干前重写）。全套正反例黑盒自测收录在 `acceptance/scripts.test.mjs`。
+
+### 一键盲包与跨平台卫生（`acceptance/make-blind-pack.mjs`）
+
+需要执行物理剥离盲审时，使用 `node ./acceptance/make-blind-pack.mjs <before-ref> <after-ref-or-dir> <out-dir>` 自动导出 `before/` 与 `after/`、剥离 `.git`、`research/`、`acceptance/README.md` 与 `LESSONS.md`（保留 `.githooks/` 供黑盒脚本自测）、核验 `.git` 数为 `0`，并统一以 `git -c core.autocrlf=false diff --no-index --stat` 输出差异统计（避免 Windows CRLF 警告刷屏，退出码 `1` 属正常有差异）。驱动非交互盲观察 CLI 时，`-o` 摘要文件必须与观察者完整报告路径严格分离。
 
 ### Agent Plugins：验安装单元
 
-按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套 67 项自动化正反例（含双包防退化、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复、`codex-skill.mjs` 精确错误过滤与超时及 `check-commit-msg.mjs` 中英四段/系统提交/笼统标题/空段校验）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
+按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套自动化正反例（含双包防退化、3000 字节上限同夹具恢复、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复、`codex-skill.mjs` 精确错误过滤与超时、`check-commit-msg.mjs` 失败关闭分档与重命名升档及 `make-blind-pack.mjs` 剥离校验）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
 
 ## 在两种规格下跑同一个补丁
 
