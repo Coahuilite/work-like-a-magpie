@@ -39,7 +39,7 @@ Bounds | contamination=<step/"none">; untested=<gaps/"none">; disclosure=<level>
 ### B. Adjudication
 ```text
 Verdict | <Single-Session Review (Non-Blind) / Sealed Blind> | <Pass/Incomplete/Fix Impl/Fix Docs/Remove/Adopt/Undetermined>: <summary>
-Refs | base=<SHA>; cand=<SHA>; trial=<SHA/"N/A">; base/target=<status>
+Refs | base=<SHA>; candidate=<SHA>; trial=<SHA/"N/A">; base/target=<status>
 Proof | runs=<cmd/exit>; proof=<Test-First/break-restore/stub-disqualified/untested>; adj=<res>
 Untested | gaps=<entry+owner/"none">; pending=<item/"none">
 ```

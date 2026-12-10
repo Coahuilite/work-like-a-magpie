@@ -1,6 +1,6 @@
 ---
 name: gate-spec-merge
-description: Start BEFORE editing when amending specs, SKILL.md, or public schemas (outside zero-semantic edits), hitting six contracts, or after >= 2 same-issue reworks. Seals ΔSpec off-repo, runs blind ΔObs (<= 3 sessions/rounds), and rules HOLD/READY/MERGED.
+description: Start BEFORE editing external seams, six contracts, hard invariants, or SKILL.md (outside zero-semantic edits), or after >= 2 same-issue reworks. Seals ΔSpec off-repo, runs blind ΔObs (<= 3 sessions/rounds), and rules HOLD/READY/MERGED.
 ---
 
 # Prove the Spec Delta Round-Trips Before Archiving
@@ -9,20 +9,20 @@ Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended 
 
 ## Redlines
 
-- **Session & round caps**: Keep **`<= 3` main sessions** (default 2: Main + 1 Ephemeral Blind Observer) and **`<= 3` blind rounds** (stop if Round 3 fails; MUST NOT auto-promote to `READY`).
+- **Session & round caps**: Keep **`<= 3` main sessions** (default 2: Main + 1 Ephemeral Blind Observer) and **`<= 3` blind rounds** (target 1-pass; stop if Round 3 fails, MUST NOT auto-promote).
 - **Blind isolation**: Never expose `Spec₀`, `ΔSpec`, Git history, reviews, or conclusions before locking `ΔObs`. Observers emit ONLY Receipt A and stop—MUST NOT emit `Pass`, `HOLD`, `READY`, or `MERGED`.
-- **Behavioral `HOLD` & no creep**: `HOLD` blocks ONLY on behavioral defects (missing impl, unapproved deltas, regressions, conflicts, EN/ZH flips, unwaived untested; no minor-label waivers); wording -> backlog. MUST NOT add out-of-`ΔSpec` rules in `HOLD`.
-- **`READY` vs. `MERGED`**: Archiving needs fresh or pre-bound auth tied to `(Spec₀@ver, ΔSpec@rev, branch)`—valid on `READY` ONLY if candidate unchanged, `Spec₀` unmoved, tree clean, and readback passes (else `HOLD`).
+- **`Spec₀` filter & `HOLD`**: `Spec₀`/`ΔSpec` MUST lock ONLY external seams, six contracts, and hard invariants—MUST NOT lock internal paths/code/libs/plans/tweaks ([delta-reconciliation.md](references/delta-reconciliation.md)). `HOLD` blocks ONLY behavioral defects in admitted items (no minor-label waivers); internal/wording -> backlog. MUST NOT add out-of-`ΔSpec` rules in `HOLD`.
+- **`READY` vs. `MERGED`**: Archiving needs fresh or pre-bound auth for `(Spec₀@ver, ΔSpec@rev, branch)`—valid from `READY` ONLY if pre-write guards (same candidate, unmoved `Spec₀`, clean tree) and post-write readback pass (else `HOLD`).
 
 ## Skip & Spike
 
-Skip zero-semantic edits (links, format, tree sync) or contract-preserving code. Spikes MAY iterate on isolated branches without editing specs; seal `ΔSpec` once converged (MUST NOT direct-merge).
+Skip zero-semantic edits or contract-preserving code. Spikes MAY run on isolated branches without editing specs; seal `ΔSpec` once converged (MUST NOT direct-merge).
 
 ## Steps
 
-1. **Mode & pre-edit seal**: Use *Lite* ONLY if triggers, mandatory reads, and obligations stay unchanged; relocations, compression, redlines/6 contracts, or uncertain cases MUST run *Full*. Store timestamped `ΔSpec@rev` outside repo and outside any directory/context the observer will receive before editing.
-2. **Implement & blind-pack**: SHOULD use `delta/<topic>` worktree. Pass preflight, strip `.git`/specs/history/docs (`0` `.git`), diff via `git -c core.autocrlf=false diff --no-index`, separate `-o` from report.
-3. **Observe & rule**: Run `1` ephemeral history-free observer, lock `ΔObs`, unseal `Spec₀` then `ΔSpec`, reconcile via [delta-reconciliation.md](references/delta-reconciliation.md), and rule.
+1. **Mode & seal pre-edit**: *Lite* ONLY if triggers, mandatory reads, and obligations hold; relocations, compression, redlines/6 contracts, or uncertain cases MUST run *Full*. Store timestamped `ΔSpec@rev` outside repo and observer dirs/context pre-edit.
+2. **Implement, preflight & pack**: SHOULD use `delta/<topic>` worktree. Pass cross-OS & bilingual preflight; strip history/specs/answers (`0` `.git`), diff cleanly, separate tool summaries from reports.
+3. **Observe & rule**: Run `1` ephemeral history-free observer, lock `ΔObs`, unseal `Spec₀` then `ΔSpec`, reconcile per ref, and rule.
 
 ## Receipt (Plain Language + A/B)
 

@@ -60,7 +60,7 @@ Skills only help when the agent remembers to call them. Put this global ladder (
 
 - **L0 (Fast Lane)**: Mechanically provable zero-semantic edits (broken links, formatting, README file-tree sync) -> deterministic gates straight through.
 - **L1 (Routine Code)**: Code/config fixes and features within active contracts -> `verify-change` (Test-First, break-on-purpose anti-stub-fake-green, or read-only review).
-- **L2 (Authoritative Spec Gate)**: Edits to authoritative specs/`SKILL.md`/public schemas (outside L0), the six contract classes, or `>= 2` routine reworks -> `gate-spec-merge` (Lite clarification vs. Full gate; isolated Spike prototypes exempt until converging; `<= 3` blind rounds; pre-bound conditional archive auth supported).
+- **L2 (Authoritative Spec Gate)**: Only **external seams** (observable I/O, CLI/API protocols, persisted schemas, core external behavior), the **six contract redlines**, and **system hard invariants** (layering/isolation, security/privacy blocking, unreachable illegal states, quantified performance/resource floors) MAY enter `Spec₀`; internal paths, private signatures, code snippets, internal data/cache structures, contract-preserving library choices, plans, and local tweaks stay in L0/L1. Edits hitting admitted `Spec₀` items, `SKILL.md` (outside L0), or `>= 2` routine reworks -> `gate-spec-merge` (run cross-OS & bilingual preflight first aiming for 1-pass closure; Lite vs. Full; isolated Spikes exempt until converging; `<= 3` blind rounds; pre-bound local archive auth supported).
 
 | Moment | Use first |
 |---|---|

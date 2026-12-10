@@ -26,6 +26,9 @@ If the target project has not even authorized exploration, list only the pending
 
 ## Scoping Edge Rules (Preserved Details)
 
+- **`Spec₀` Admission Filter (Seams & Invariants Only)**:
+  - *Allowed in `Spec₀` (triggers spec-amendment)*: (1) **External seams** (user/downstream-observable inputs/outputs, CLI/API protocols, persisted schemas, core external behaviors); (2) **Six contract redlines** (defaults, billing/cost, compatibility, success semantics, deletion behavior, user-irreversible migration); (3) **System hard invariants** (layering/isolation boundaries, security & privacy blocking baselines, unreachability of illegal states, quantified performance/resource baselines).
+  - *Banned from `Spec₀` (keep in routine code/fast-lane scope)*: (1) Concrete file paths (unless the path itself is a public external interface), internal class/private function signatures, code snippets, internal data structures, and cache implementations; (2) internal library choices that do not alter external contracts; (3) temporary execution plans (`Plan`/`Tasks`) and local parameter, layout, or wording tweaks.
 - **Raw facts & surface fidelity**: Never close an issue solely because a different surface cannot reproduce it; when the reporter omits raw payload bytes, record the input gap explicitly.
 - **Authority conflicts & drafts**: Resolve conflicting accepted sources by the project's stated precedence (stop for the maintainer if none or still conflicting). Treat old chat intents as pending confirmation, and never write an unapproved draft into active commitments.
 - **Local-only evidence & spec-amendment pinning**: When required evidence stays local-only, state both the approved local observer and the allowed summary scope. When flagging a spec-amendment behavior, note that its off-repo seal must bind the baseline version and number approved items by behavior (`D1..Dn`).

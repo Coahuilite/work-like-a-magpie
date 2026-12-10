@@ -23,3 +23,9 @@
 ## L4 · 已晋升：`HOLD` 修补禁超 `ΔSpec` 且盲审以 3 轮为上限（原出处 `4974f4b`）
 - **现行落点**：已晋升进 [plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/SKILL.md)（及 EN 对等正文）、[delta-reconciliation.md](plugins/work-like-a-magpie-zh/skills/gate-spec-merge/references/delta-reconciliation.md) 与 [AGENTS.md](AGENTS.md#自治边界)。
 - **留存指针**：源于 `0.6.0` 盲审因 `HOLD` 期新增范围外条款滚到 6 轮的真实事故（基线 `4974f4b`）；细则已归口现行规范，此处仅留出处防退化。
+
+## L5 · Spec 只锁接缝与不变量，禁写内部实现；盲审前先过跨平台与廉价双语预检
+- **适用条件**：编写或修订 `Spec₀` / `ΔSpec`，以及准备打包发起 `gate-spec-merge` 盲观察之前。
+- **事故与教训**：`0.7.0` 首次实施（提交 `1c8c6f9`）虽未破 3 轮硬上限，但仍耗满 3 轮盲审：一是 `ΔSpec@rev1` 混入了具体内部文件路径与“搬进哪份参考”的内部实现细则，放大了无意义的文字搬家对账；二是未在打盲包前跑跨平台 CRLF 测试与廉价模型双语/引用自检，把本可秒抓的 Windows 测试红灯、6 处译文漏译与参考过期步骤号送进了高价盲审。
+- **要求**：`Spec₀`/`ΔSpec` 仅收外部接缝、六类契约红线与系统硬不变量，严禁写入内部文件路径、私有签名、代码片段、内部数据结构/缓存、不影响外部契约的库选型、临时计划与局部措辞微调；打盲包前必须先过跨 OS 测试与廉价双语/内部引用自检，力争盲审 1 轮闭合。
+- **Seen**: `1`
