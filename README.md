@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -74,11 +74,11 @@ Skills only help when the agent remembers to call them. Put this global ladder (
 
 ---
 
-## What Makes `0.7.0` Distinct
+## What Makes `0.8.0` Distinct
 
 - **Hard-Slimmed `SKILL.md` (`<= 3,000` UTF-8 bytes each) & 3–4 Line Plain-Language Receipts**: Each skill keeps only its Happy Path, core redlines, short imperative steps, and 1-level `references/*.md` pointers—mechanically enforced by `check-format.mjs`.
 - **Proceed, Then Present**: Locally reversible, reviewable actions (local commits, atomic splits, isolated temp-dir tests, local lesson updates) execute and report with evidence; mandatory stops narrow strictly to the six contract classes and external/irreversible redlines.
-- **Fail-Closed Tiered Commit Gate & 1-Command Blind Packs**: `check-commit-msg.mjs` accepts explicit `--paths-file`/`--path` inputs from `.githooks/commit-msg` (subject-only for pure non-strict doc/chore edits, strict 4 sections for code/spec/gates/standalone); `acceptance/make-blind-pack.mjs` automates `.git`/doc stripping and CRLF-clean `git -c core.autocrlf=false diff --no-index --stat`.
+- **Fail-Closed Tiered Commit Gate & 1-Command Blind Packs**: `check-commit-msg.mjs` accepts explicit `--paths-file`/`--path` inputs from `.githooks/commit-msg` (subject-only for pure non-strict doc/chore edits; other strict commits check Conventional subjects, a blank line, and a nonempty body. Commit memory’s semantic obligations and existing target repo formats still apply, without a universal four-section or "none" filler requirement; mechanical acceptance is not semantic sufficiency); `acceptance/make-blind-pack.mjs` automates `.git`/doc stripping and CRLF-clean `git -c core.autocrlf=false diff --no-index --stat`.
 
 ### 1. Controlled Bilingual Normative Language (No Pseudo-DSL)
 Translation drift silently changes agent behavior (for example, turning English imperative `append` into Chinese permissive `可记入`, or conditional `read` into `按需阅读`). Inspired by ASD-STE100, RFC 2119/8174, and GB/T 1.1, every `SKILL.md` opens with a 1-line normative legend and enforces a closed 5-slot EN↔ZH mapping plus bare imperative steps:

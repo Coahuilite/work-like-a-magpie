@@ -18,11 +18,12 @@ When docs changed without rebuilding search indexes, a Node CI check caught it�
 
 ## Commit-Message Gates (Local `commit-msg` Hook & Optional CI)
 
-When a repository needs to block vague commit subjects or incomplete four-section commit bodies mechanically, wire the gate ONLY **after explicit maintainer authorization** (never modify local Git hooks silently):
+When a repository needs to block vague commit subjects or empty strict commit bodies mechanically, wire the gate ONLY **after explicit maintainer authorization** (never modify local Git hooks silently):
 
-- **Local wiring**: Keep a pure, Git-free validator in a tracked repo path (e.g., `.githooks/commit-msg` explicitly passes staged paths—including both rename endpoints—to a zero-dependency checker) and enable it via `git config core.hooksPath .githooks`. Support fail-closed tiered validation (pure `docs`/`chore`/`style` commits on non-strict paths require only a clear Conventional subject; code, spec, or standalone invocations enforce the four sections). System commits (`Merge`, `Revert`) pass automatically; `fixup!`/`squash!` belong only on temporary branches and must be rewritten before mainline.
+- **Local wiring**: Keep a pure, Git-free validator in a tracked repo path (e.g., `.githooks/commit-msg` explicitly passes staged paths—including both rename endpoints—to a zero-dependency checker) and enable it via `git config core.hooksPath .githooks`. Support fail-closed tiered validation (pure `docs`/`chore`/`style` commits without `!` whose paths are all non-strict docs/meta files require only a clear Conventional subject; other strict commits require a Conventional subject, a blank line after it, and a nonempty body). System commits (`Merge`, `Revert`) pass automatically; `fixup!`/`squash!` belong only on temporary branches and must be rewritten before mainline.
+- **Judgment boundary**: A general gate checks objective structure only; it does not force four sections or meaningless filler, or certify semantic sufficiency by headings, keywords, or body length. Follow the target repo’s explicitly required format. Mechanical acceptance does not replace independent review of the commit memory’s semantic obligations.
 - **Optional CI backstop**: Multi-contributor repos can invoke the same checker in PR checks to catch local `--no-verify` bypasses.
-- **Four-run proof**: Good run passes with exit 0; bad run (vague subject, strict-path disguise under `docs:`, or missing/empty strict section) exits 1 naming the defect; bypass run (`--no-verify` or unset `hooksPath`) lets the bad message pass; recovery run restores wiring and passes the good message with exit 0.
+- **Four-run proof**: Good run passes with exit 0; bad run (vague subject, strict-path disguise under `docs:`, or empty strict body) exits 1 naming the defect; bypass run (`--no-verify` or unset `hooksPath`) lets the bad message pass; recovery run restores wiring and passes the good message with exit 0.
 
 ## Graduating Repeatable Stub Blind Spots into Permanent Probes
 

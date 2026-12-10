@@ -1,6 +1,6 @@
 # Work like a Magpie（中文说明）
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -74,11 +74,11 @@ flowchart LR
 
 ---
 
-## `0.7.0` 核心工程特性
+## `0.8.0` 核心工程特性
 
 - **全 12 份 `SKILL.md` 硬瘦身（`<= 3,000` UTF-8 字节）与 3–4 行大白话回执**：主文件仅留 Happy Path、核心红线、短祈使步骤与一层 `references/*.md` 指针，并由 `check-format.mjs` 静态强制拦截反弹。
 - **本地可逆先干完再汇报（Proceed, then present）**：本地未推送提交、原子拆提交、隔离副本测试与写权限内更新经验直接执行并带证据汇报；停手请示严格收窄到六类契约与不可逆/对外红线。
-- **失败关闭的分档提交门禁与一键盲包脚本**：`check-commit-msg.mjs` 支持由 `.githooks/commit-msg` 显式传入暂存区路径（纯非严格文档/杂项仅查标题，代码/规格/门禁/无路径调用严格四段）；`acceptance/make-blind-pack.mjs` 一键剥离 `.git`/无关文档并输出无 CRLF 刷屏的 `git -c core.autocrlf=false diff --no-index --stat`。
+- **失败关闭的分档提交门禁与一键盲包脚本**：`check-commit-msg.mjs` 支持由 `.githooks/commit-msg` 显式传入暂存区路径（纯非严格文档/杂项仅查标题，其余严格档查规范标题、空行及非空正文；保留提交记忆语义义务和目标仓既有格式，不强制通用四段或填“无”，机械放行不代表语义充分）；`acceptance/make-blind-pack.mjs` 一键剥离 `.git`/无关文档并输出无 CRLF 刷屏的 `git -c core.autocrlf=false diff --no-index --stat`。
 
 ### 1. 受控双语规范用语（三层落地，无伪 DSL）
 普通中英互译极易造成执行强度漂移（如英文祈使句 `append` 被软译为 `可记入`、条件祈使 `read` 被软译为 `按需阅读`）。本项目借鉴 ASD-STE100、RFC 2119/8174 与 GB/T 1.1，在每份 `SKILL.md` 顶部写入 1 行规范用语图例，实行“步骤内条件在前祈使句 + 红线闭环 5 槽映射”：

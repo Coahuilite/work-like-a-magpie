@@ -87,7 +87,7 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 ### 提交信息分档门禁（`.githooks/commit-msg`）
 
-启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 由钩子显式提取暂存区路径（含重命名前后两路径）传给纯无 Git 依赖的 [check-commit-msg.mjs](check-commit-msg.mjs)（`--paths-file` / `--path`）：仅当提交类型为 `docs`/`chore`/`style`（无 `!`）且所有路径均属非严格普通文档/元文件时进入宽松档（仅查清晰规范标题，正文可选）；凡触及代码、规格、`plugins/`、`AGENTS.md`、`acceptance/` 或无路径独立 CLI 调用，一律进入严格档校验四段式正文（`Merge`/`Revert` 放行，`fixup!`/`squash!` 仅限临时分支并在合入主干前重写）。全套正反例黑盒自测收录在 `acceptance/scripts.test.mjs`。
+启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 由钩子显式提取暂存区路径（含重命名前后两路径）传给纯无 Git 依赖的 [check-commit-msg.mjs](check-commit-msg.mjs)（`--paths-file` / `--path`）：仅当提交类型为 `docs`/`chore`/`style`（无 `!`）且所有路径均属非严格普通文档/元文件时进入宽松档（仅查清晰规范标题，正文可选）；其余（含代码、规格、`plugins/`、`AGENTS.md`、`acceptance/` 或无路径独立 CLI 调用）进入严格档，只机械检查规范标题、标题后空行与非空正文（Git 注释、剪刀线后的内容和已识别的 Git 尾注不计正文；`Merge`/标准 `Revert`/`fixup!`/`squash!`/`amend!` 放行，临时 `fixup!`/`squash!` 必须在合入主干前重写）。原四段式与自由正文均可通过，机械放行不代表语义充分；不再用段名、关键词或长度判断记忆合格，实质内容由独立复核判断。全套正反例黑盒自测收录在 `acceptance/scripts.test.mjs`。
 
 ### 一键盲包与跨平台卫生（`acceptance/make-blind-pack.mjs`）
 

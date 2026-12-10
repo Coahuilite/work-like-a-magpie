@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Zero-dependency commit-msg validator enforcing Conventional Commits subject
-// and the four-section permanent-memory commit body (ZH or EN).
+// and nonempty body structure for strict commits, not semantic sufficiency.
 import fs from 'node:fs';
 
 const SYSTEM_PREFIX = /^(?:Merge |Revert "|fixup! |squash! |amend! )/;
@@ -11,13 +11,6 @@ const EXCLUDED_DOC_PREFIXES = ['plugins/', 'acceptance/', '.githooks/', '.agents
 const EXCLUDED_DOC_BASENAMES = new Set(['agents.md', 'spec.md']);
 const VAGUE_SUBJECT_RE = /^(?:(?:update|fix|change|modify|edit|clean|cleanup|misc|wip|tmp|temp)(?:\s+(?:files?|stuff|things?|issues?|code|docs?|misc))?\.?|(?:更新|修改|修复|整理|提交)(?:文件|代码|文档|问题)?[。.]?)$/i;
 const TRAILER_RE = /^(?:Co-authored-by|Signed-off-by|Reviewed-by|Acked-by|Tested-by|Reported-by|Suggested-by|Fixes|Closes|Refs|Change-Id|BREAKING CHANGE):\s+\S/i;
-
-const SECTIONS = [
-  { key: 'trigger', label: '触发来源 / Trigger', re: /^(?:触发来源|trigger(?:\s+source)?)(?:[（(][^）)]*[）)])?\s*[:：]\s*(.*)$/i },
-  { key: 'rationale', label: '变更与取舍理由 / Rationale', re: /^(?:变更与取舍(?:理由)?|(?:changes?|change)\s*(?:&|and)\s*(?:trade-?off\s+)?rationale|rationale)(?:[（(][^）)]*[）)])?\s*[:：]\s*(.*)$/i },
-  { key: 'verification', label: '实跑验证 / Verification', re: /^(?:实跑验证|(?:commands?\s+run\s*(?:&|and)\s*)?verification)(?:[（(][^）)]*[）)])?\s*[:：]\s*(.*)$/i },
-  { key: 'untested', label: '未测范围 / Untested', re: /^(?:未测范围|untested(?:\s+scope)?)(?:[（(][^）)]*[）)])?\s*[:：]\s*(.*)$/i },
-];
 
 function stripGitComments(raw) {
   const clean = raw.replace(/^\uFEFF/, '');
@@ -91,50 +84,13 @@ function validateCommitMessage(raw, paths = []) {
     return errors;
   }
 
-  if (lines.length < 2) {
-    errors.push('缺少四段式提交正文（触发来源 / 变更与取舍理由 / 实跑验证 / 未测范围）');
-    return errors;
-  }
-  const hasBlankAfterSubject = lines[1].trim() === '';
-  if (!hasBlankAfterSubject) {
+  if (lines.length > 1 && lines[1].trim() !== '') {
     errors.push('标题与正文之间须保留一个空行');
   }
-
-  const buckets = new Map();
-  let current = null;
-  for (let i = hasBlankAfterSubject ? 2 : 1; i < lines.length; i += 1) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    let matchedSection = null;
-    for (const sec of SECTIONS) {
-      const m = sec.re.exec(trimmed);
-      if (m) {
-        matchedSection = { sec, inline: m[1].trim() };
-        break;
-      }
-    }
-    if (matchedSection) {
-      current = matchedSection.sec.key;
-      if (!buckets.has(current)) buckets.set(current, []);
-      if (matchedSection.inline) buckets.get(current).push(matchedSection.inline);
-      continue;
-    }
-    if (TRAILER_RE.test(trimmed)) {
-      current = null;
-      continue;
-    }
-    if (current && trimmed) {
-      const content = trimmed.replace(/^[-*+]\s*/, '').trim();
-      if (content) buckets.get(current).push(content);
-    }
-  }
-
-  for (const sec of SECTIONS) {
-    if (!buckets.has(sec.key)) {
-      errors.push('缺少必填正文段：' + sec.label);
-    } else if (buckets.get(sec.key).length === 0) {
-      errors.push('必填正文段不能为空（无内容请显式写“无”或“none”）：' + sec.label);
-    }
+  // Structural check only: recognized Git trailers are not body text.
+  // No section names, keywords, or minimum body length establish semantic sufficiency.
+  if (!lines.slice(1).some(line => line.trim() && !TRAILER_RE.test(line.trim()))) {
+    errors.push('严格档缺少非空提交正文');
   }
   return errors;
 }
@@ -204,4 +160,4 @@ if (errors.length) {
   for (const err of errors) console.error('  - ' + err);
   process.exit(1);
 }
-console.log('commit-msg OK');
+console.log('commit-msg OK (structure only)');

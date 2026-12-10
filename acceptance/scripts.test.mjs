@@ -564,38 +564,41 @@ test('commit-msg fails cleanly on missing file or extra --help arguments', t => 
   assert.match(usage.stderr, /Usage:/);
 });
 
-test('commit-msg rejects vague subjects, missing blank line, missing or empty sections', () => {
+test('commit-msg accepts short free-form bodies, without certifying their semantic sufficiency', () => {
+  const samples = [
+    'fix(parser): 保留空字段\n\n空字段被丢弃导致列错位。保留空字符串而非跳列；node --test parser.test.mjs 退出 0，去掉修复复跑退出 1。',
+    'fix(parser): preserve empty fields\n\nDropped empty fields shifted columns. Keep empty strings rather than skip columns; node --test parser.test.mjs exited 0, removing the fix made it exit 1.',
+    // Nonempty prose can still be semantically inadequate; that judgment belongs to review.
+    'fix(parser): preserve empty fields\n\nUpdated as requested.',
+    'fix(parser): preserve empty fields\n\nTrigger:\nRationale:\nVerification:\nUntested:',
+    'fix(parser): preserve empty fields\n\nX',
+  ];
+  for (const sample of samples) {
+    for (const eol of ['\n', '\r\n']) {
+      good(cli('check-commit-msg.mjs', ['--stdin'], sample.replaceAll('\n', eol) + eol));
+    }
+    good(cli('check-commit-msg.mjs', ['--path', 'src/parser.mjs', '--stdin'], sample));
+  }
+});
+
+test('commit-msg rejects invalid or vague subjects, missing blank line, and empty strict bodies', () => {
   bad(cli('check-commit-msg.mjs', ['--stdin'], 'update files\n'), /Conventional Commits/);
-  bad(cli('check-commit-msg.mjs', ['--stdin'], [
-    'chore: update files',
+  bad(cli('check-commit-msg.mjs', ['--stdin'], 'chore: update files\n\nFree-form note.\n'), /过于笼统/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], 'fix(guard): 避免自匹配误报\n直接写正文\n'), /空行/);
+  const subject = 'fix(parser): preserve empty fields';
+  for (const body of [
     '',
-    'Trigger: issue #1',
-    'Rationale: cleanup',
-    'Verification: node test -> 0',
-    'Untested: none',
-  ].join('\n')), /过于笼统/);
-  bad(cli('check-commit-msg.mjs', ['--stdin'], [
-    'fix(guard): 避免自匹配误报',
-    '触发来源：工单 #1',
-    '变更与取舍理由：运行时分段构造',
-    '实跑验证：exit 0',
-    '未测范围：无',
-  ].join('\n')), /空行/);
-  bad(cli('check-commit-msg.mjs', ['--stdin'], [
-    'fix(guard): 避免自匹配误报',
-    '',
-    '触发来源：工单 #1',
-    '变更与取舍理由：运行时分段构造',
-    '实跑验证：exit 0',
-  ].join('\n')), /缺少必填正文段：未测范围/);
-  bad(cli('check-commit-msg.mjs', ['--stdin'], [
-    'fix(guard): 避免自匹配误报',
-    '',
-    '触发来源：工单 #1',
-    '变更与取舍理由：运行时分段构造',
-    '实跑验证：',
-    '未测范围：无',
-  ].join('\n')), /不能为空.*实跑验证/);
+    '\n\n',
+    '\n\n  \t\n',
+    '\n\n# Please enter the commit message\n',
+    '\n\n# ------------------------ >8 ------------------------\nDiff is not a body.\n',
+    '\n\nSigned-off-by: Synthetic User <test@example.invalid>\n',
+  ]) {
+    for (const eol of ['\n', '\r\n']) {
+      bad(cli('check-commit-msg.mjs', ['--stdin'], (subject + body).replaceAll('\n', eol)), /缺少非空提交正文/);
+    }
+  }
+  good(cli('check-commit-msg.mjs', ['--stdin'], subject + '\n\nKeep empty fields.\n\nSigned-off-by: Synthetic User <test@example.invalid>\n'));
 });
 
 test('format rejects SKILL.md over 3000 UTF-8 bytes and recovers once trimmed', t => {
@@ -628,6 +631,11 @@ test('commit-msg tiered validation: relaxed plain docs/meta vs fail-closed stric
     'subdir/agents.md',
     'acceptance/check-format.mjs',
     'docs/specs/spec.md',
+    'spec.md',
+    'docs/specs/guide.md',
+    '../README.md',
+    '/README.md',
+    'docs/',
     'specs/overview.md',
     'src/app.mjs',
     '.githooks/commit-msg',
@@ -636,26 +644,26 @@ test('commit-msg tiered validation: relaxed plain docs/meta vs fail-closed stric
   ]) {
     bad(
       cli('check-commit-msg.mjs', ['--path', strictPath, '--stdin'], relaxedSubject),
-      /缺少四段式提交正文/,
+      /缺少非空提交正文/,
     );
   }
 
   // Breaking marker (!) and non-relaxed type (feat) escalate to Strict even on README.md.
-  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs!: 重写文档结构\n'), /缺少四段式提交正文/);
-  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs(readme)!: 重写安装章节\n'), /缺少四段式提交正文/);
-  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'feat(readme): 新增安装示例\n'), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs!: 重写文档结构\n'), /缺少非空提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs(readme)!: 重写安装章节\n'), /缺少非空提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'feat(readme): 新增安装示例\n'), /缺少非空提交正文/);
 
   // Relaxed tier still rejects empty messages and vague subjects.
   bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], '\n'), /不能为空/);
   bad(cli('check-commit-msg.mjs', ['--path', 'README.md', '--stdin'], 'docs: 更新文档\n'), /过于笼统/);
 
   // Standalone invocation without paths stays Strict (fail-closed).
-  bad(cli('check-commit-msg.mjs', ['--stdin'], relaxedSubject), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--stdin'], relaxedSubject), /缺少非空提交正文/);
 
   // --paths-file: rename pair containing AGENTS.md escalates to Strict; plain docs pass Relaxed; empty file stays Strict.
   const mixedPaths = path.join(dir, 'mixed-paths.txt');
   write(mixedPaths, 'README.md\nAGENTS.md\n');
-  bad(cli('check-commit-msg.mjs', ['--paths-file', mixedPaths, '--stdin'], relaxedSubject), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--paths-file', mixedPaths, '--stdin'], relaxedSubject), /缺少非空提交正文/);
 
   const docPaths = path.join(dir, 'doc-paths.txt');
   write(docPaths, 'README.md\nresearch/note.md\n');
@@ -663,7 +671,9 @@ test('commit-msg tiered validation: relaxed plain docs/meta vs fail-closed stric
 
   const emptyPaths = path.join(dir, 'empty-paths.txt');
   write(emptyPaths, '\n');
-  bad(cli('check-commit-msg.mjs', ['--paths-file', emptyPaths, '--stdin'], relaxedSubject), /缺少四段式提交正文/);
+  bad(cli('check-commit-msg.mjs', ['--paths-file', emptyPaths, '--stdin'], relaxedSubject), /缺少非空提交正文/);
+
+  bad(cli('check-commit-msg.mjs', ['--paths-file', path.join(dir, 'missing-paths.txt'), '--stdin'], relaxedSubject), /无法按 UTF-8 读取路径清单/);
 
   // Bad flags / missing flag values exit 2 with Usage:
   for (const badArgs of [
@@ -708,7 +718,13 @@ test('commit-msg hook extracts staged renames (both old and new paths) into tier
   });
   if (hookRes.error && hookRes.error.code === 'ENOENT') { t.skip('sh unavailable'); return; }
   assert.equal(hookRes.status, 1, hookRes.stdout + hookRes.stderr);
-  assert.match(hookRes.stderr, /缺少四段式提交正文/);
+  assert.match(hookRes.stderr, /缺少非空提交正文/);
+  write(msgFile, 'docs(notes): 重命名文档说明\n\n调整文档入口名称；链接检查 exit 0。\n');
+  const strictOk = spawnSync('sh', [path.join(repo, '.githooks', 'commit-msg'), msgFile], {
+    cwd: repo, encoding: 'utf8', windowsHide: true,
+  });
+  assert.equal(strictOk.status, 0, strictOk.stdout + strictOk.stderr);
+  write(msgFile, 'docs(notes): 重命名文档说明\n');
 
   // Rename README.md -> guide.md (unstaging AGENTS.md rename first): both old and new are plain docs -> Relaxed passes.
   git('reset', 'HEAD', '--');
