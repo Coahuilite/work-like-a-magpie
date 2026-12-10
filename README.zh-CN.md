@@ -1,6 +1,6 @@
 # Work like a Magpie（中文说明）
 
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](plugins/work-like-a-magpie-zh/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -16,7 +16,7 @@
 
 ## 工作流与 `<= 3` 主会话拓扑（技能不等于常驻 Agent）
 
-日常工程全部在 **1 个主会话**内按需触发对应技能；仅当要修订权威规格或插件规则时，在动手之前启用 **`gate-spec-merge`**，默认 **2 会话**（`主会话` + `1 个一次性盲观察会话`）、硬上限 **3 会话**（`协调/对账会话` + `实现会话` + `1 个一次性盲观察会话`），防止多 Agent 膨胀内耗：
+日常工程全部在 **1 个主会话**内按需触发对应技能；仅当要修订权威规格或插件规则时，在动手之前启用 **`gate-spec-merge`**，默认 **2 主会话**（`主会话` + `1 个一次性盲观察会话`）、硬上限 **3 主会话**（`协调/对账会话` + `实现会话` + `1 个一次性盲观察会话`），防止多 Agent 膨胀内耗。仅全量闸门可另设 1 个限时廉价预检席：冻结前先过机械检查，冻结后与独立盲观察并发，封存 `ΔObs` 前互不见结论，收齐再对账；小改宜会话内预检。
 
 ```mermaid
 flowchart LR
@@ -28,11 +28,13 @@ flowchart LR
         S4 --> S5["build-regression-gate<br/>机械门禁与出口防泄露"]
     end
 
-    subgraph Gate["规格增量合入闸门（默认 2 会话 / 上限 3 会话）"]
+    subgraph Gate["规格增量合入闸门（默认 2 主会话 / 上限 3 主会话）"]
         direction LR
-        G1["主会话<br/>动手前仓外封存 Spec0 + DeltaSpec"] --> G2["实现（宜用 delta worktree）<br/>拷贝并剥离物理盲包"]
+        G1["主会话<br/>动手前仓外封存 Spec0 + DeltaSpec"] --> G2["实现（宜用 delta worktree）<br/>机械检查、剥离盲包并冻结"]
         G2 --> G3["1 个一次性盲观察会话<br/>产出 DeltaObs 即退出"]
-        G3 --> G4["主会话<br/>开封双向集合对账"]
+        G3 --> G4["主会话<br/>收齐结果、开封双向集合对账"]
+        G2 -.-> P["可选限时廉价预检"]
+        P -.-> G4
         G4 --> G5["HOLD / READY / MERGED<br/>归档须另获授权"]
     end
 
@@ -60,7 +62,7 @@ flowchart LR
 
 - **L0（全局快车道）**：可机械证明零语义的小修（断链、格式、README 文件树同步）→ 静态门禁直过。
 - **L1（日常代码道）**：现行契约内的代码/配置改动 → `verify-change`（支持 Test-First、反手破坏防 Stub 假绿与只读复核）。
-- **L2（权威规格闸门）**：仅**外部接缝**（可观测输入/输出、CLI/API 协议、持久化 Schema、核心外部行为）、**六类高危契约红线**与**系统硬不变量**（分层/隔离边界、安全隐私阻断、非法状态不可达、量化性能/资源底线）允许进入 `Spec₀`；禁止把内部路径、私有签名、代码片段、内部结构/缓存、不影响外部契约的库选型、临时计划与局部微调写进 `Spec₀`（归 L0/L1 自治）。触及上述准入项、`SKILL.md`（L0 除外）或 L1 返工 `>= 2` 次 → `gate-spec-merge`（盲审前先做跨平台与廉价双语预检，目标 1 轮闭合；轻量澄清 vs 全量闸门；隔离 Spike 豁免；`<= 3` 轮熔断；支持事前绑定本地归档授权）。
+- **L2（权威规格闸门）**：仅**外部接缝**（可观测输入/输出、CLI/API 协议、持久化 Schema、核心外部行为）、**六类高危契约红线**与**系统硬不变量**（分层/隔离边界、安全隐私阻断、非法状态不可达、量化性能/资源底线）允许进入 `Spec₀`；禁止把内部路径、私有签名、代码片段、内部结构/缓存、不影响外部契约的库选型、临时计划与局部微调写进 `Spec₀`（归 L0/L1 自治）。触及上述准入项、`SKILL.md`（L0 除外）或 L1 返工 `>= 2` 次 → `gate-spec-merge`（冻结前跨平台等机械检查；全量冻结后廉价预检可与独立盲察并发，目标 1 轮闭合；轻量澄清 vs 全量闸门；隔离 Spike 豁免；`<= 3` 轮熔断；支持事前绑定本地归档授权）。
 
 | 时机 | 先用 |
 |---|---|
@@ -74,9 +76,10 @@ flowchart LR
 
 ---
 
-## `0.8.0` 核心工程特性
+## `0.9.0` 核心工程特性
 
-- **全 12 份 `SKILL.md` 硬瘦身（`<= 3,000` UTF-8 字节）与 3–4 行大白话回执**：主文件仅留 Happy Path、核心红线、短祈使步骤与一层 `references/*.md` 指针，并由 `check-format.mjs` 静态强制拦截反弹。
+- **全 12 份 `SKILL.md` 硬瘦身（`<= 3,000` UTF-8 字节）与 3–4 行大白话回执**：主文件仅留 Happy Path、核心红线、短祈使步骤与一层 `references/*.md` 指针，并由 `check-format.mjs` 静态强制字节上限。主干设计宜不超过 4 条顶层红线、5 步（非机械计数门禁）；不为凑数搬迁或拼接，条件性细节才下沉到同技能必读参考。
+- **分层复核减负**：预检不替代独立盲观察或全量语义复核；冻结候选的轻微客观缺陷合批修，证实零语义且核验精确差异才免新盲轮，实质缺陷须复察受影响范围。候选与实测证据分别钉死，不自动放行。
 - **本地可逆先干完再汇报（Proceed, then present）**：本地未推送提交、原子拆提交、隔离副本测试与写权限内更新经验直接执行并带证据汇报；停手请示严格收窄到六类契约与不可逆/对外红线。
 - **失败关闭的分档提交门禁与一键盲包脚本**：`check-commit-msg.mjs` 支持由 `.githooks/commit-msg` 显式传入暂存区路径（纯非严格文档/杂项仅查标题，其余严格档查规范标题、空行及非空正文；保留提交记忆语义义务和目标仓既有格式，不强制通用四段或填“无”，机械放行不代表语义充分）；`acceptance/make-blind-pack.mjs` 一键剥离 `.git`/无关文档并输出无 CRLF 刷屏的 `git -c core.autocrlf=false diff --no-index --stat`。
 

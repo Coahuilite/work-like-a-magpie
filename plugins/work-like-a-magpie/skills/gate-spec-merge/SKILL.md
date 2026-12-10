@@ -1,28 +1,29 @@
 ---
 name: gate-spec-merge
-description: Start BEFORE editing external seams, six contracts, hard invariants, or SKILL.md (outside zero-semantic edits), or after >= 2 same-issue reworks. Seals ΔSpec off-repo, runs blind ΔObs (<= 3 sessions/rounds), and rules HOLD/READY/MERGED.
+description: Before external seam, six-contract, hard-invariant or SKILL.md edits (except zero-semantic), or after >= 2 same-issue reworks. Seal ΔSpec, reconcile blind ΔObs, rule HOLD/READY/MERGED.
 ---
 
-# Prove the Spec Delta Round-Trips Before Archiving
+# Prove the Spec Delta
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
 ## Redlines
 
-- **Session & round caps**: Keep **`<= 3` main sessions** (default 2: Main + 1 Ephemeral Blind Observer) and **`<= 3` blind rounds** (target 1-pass; stop if Round 3 fails, MUST NOT auto-promote).
-- **Blind isolation**: Never expose `Spec₀`, `ΔSpec`, Git history, reviews, or conclusions before locking `ΔObs`. Observers emit ONLY Receipt A and stop—MUST NOT emit `Pass`, `HOLD`, `READY`, or `MERGED`.
-- **`Spec₀` filter & `HOLD`**: `Spec₀`/`ΔSpec` MUST lock ONLY external seams, six contracts, and hard invariants—MUST NOT lock internal paths/code/libs/plans/tweaks ([delta-reconciliation.md](references/delta-reconciliation.md)). `HOLD` blocks ONLY behavioral defects in admitted items (no minor-label waivers); internal/wording -> backlog. MUST NOT add out-of-`ΔSpec` rules in `HOLD`.
-- **`READY` vs. `MERGED`**: Archiving needs fresh or pre-bound auth for `(Spec₀@ver, ΔSpec@rev, branch)`—valid from `READY` ONLY if pre-write guards (same candidate, unmoved `Spec₀`, clean tree) and post-write readback pass (else `HOLD`).
+- **Caps**: `<= 3` main sessions (default Main + 1 Observer; Full MAY add 1 bounded precheck seat), `<= 3` blind rounds. Stop & diagnose at 3 if unclosed; MUST NOT auto-promote.
+- **Blind isolation**: Before `ΔObs` seals, MUST NOT share `Spec₀`, `ΔSpec`, Git history or prechecks/reviews/conclusions with observer. Observer emits ONLY A & stops—no `Pass`, `HOLD`, `READY`, `MERGED`.
+- **Spec boundary**: `Spec₀`/`ΔSpec` MUST lock ONLY external seams, six contracts, and hard invariants. MUST NOT waive behavioral defects with minor labels or add out-of-`ΔSpec` rules in `HOLD`.
+- **Archive authority**: Fresh/pre-bound auth required `(Spec₀@ver, ΔSpec@rev, branch)`. After `READY`, check same candidate, unmoved `Spec₀`, clean main tree; mark `MERGED` only after readback passes (else `HOLD`).
 
 ## Skip & Spike
 
-Skip zero-semantic edits or contract-preserving code. Spikes MAY run on isolated branches without editing specs; seal `ΔSpec` once converged (MUST NOT direct-merge).
+Skip zero-semantic edits or contract-preserving code. Isolated Spikes MAY explore without spec edits; seal `ΔSpec` on convergence (MUST NOT direct-merge).
 
 ## Steps
 
-1. **Mode & seal pre-edit**: *Lite* ONLY if triggers, mandatory reads, and obligations hold; relocations, compression, redlines/6 contracts, or uncertain cases MUST run *Full*. Store timestamped `ΔSpec@rev` outside repo and observer dirs/context pre-edit.
-2. **Implement, preflight & pack**: SHOULD use `delta/<topic>` worktree. Pass cross-OS & bilingual preflight; strip history/specs/answers (`0` `.git`), diff cleanly, separate tool summaries from reports.
-3. **Observe & rule**: Run `1` ephemeral history-free observer, lock `ΔObs`, unseal `Spec₀` then `ΔSpec`, reconcile per ref, and rule.
+1. **Mode & seal**: Read [delta-reconciliation.md](references/delta-reconciliation.md). *Lite* ONLY if triggers, mandatory reads & obligations unchanged; relocation, compression, redlines/6 contracts or uncertainty require *Full*. Pre-edit seal timestamped `ΔSpec@rev` off-repo, outside observer dirs/context.
+2. **Implement & freeze**: SHOULD use `delta/<topic>` worktree. Strip history/specs/answers (`0` `.git`); pass format/test/isolation/package parity syntax checks before freeze.
+3. **Review**: Run `1` fresh history-free read-only observer; cheap precheck SHOULD be in-session (frozen Full MAY parallelize). No cross-sharing before `ΔObs` seals. With both results unseal `Spec₀` then `ΔSpec` & reconcile.
+4. **Repair**: Minor fixes MAY skip a blind round ONLY if proven zero-semantic & exact diff verified; re-observe affected scope of material defects. Rule per ref.
 
 ## Receipt (Plain Language + A/B)
 
@@ -33,10 +34,10 @@ Observed | snap=<id>; entry=<cmd/exit>; delta_obs=<observed/inferred/untested>
 Bounds | contam=<step/"none">; untested=<gaps/"none">; disclosure=<level>
 ```
 
-### B. Coordinator Verdict
+### B. Coordinator
 ```text
-Verdict | <2/3-Session> | <HOLD/READY/MERGED>: <summary>
-Delta | base=<Spec₀>; dspec=<rev+ts>; mode=<Lite/Full>; round=<1-3/3>
-Diff | matched=<n>; missing=<IDs>; unapproved=<IDs>; conflicts=<IDs/"none">
+Verdict | <2/3 main sessions + optional precheck> | <HOLD/READY/MERGED>: <summary>
+Delta | snap=<id>; base=<Spec₀>; dspec=<rev+ts>; mode=<Lite/Full>; round=<1-3/3>
+Diff | matched=<n>; missing/untested=<IDs>; unapproved/regression=<IDs>; conflicts=<IDs/"none">
 Archive | ws=<wt/fallback>; auth=<status>; next=<action/"none">
 ```

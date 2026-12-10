@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -16,7 +16,7 @@
 
 ## Workflow & `<= 3` Session Topology (Skills != Permanent Agents)
 
-Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`), preventing multi-agent bloat:
+Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 main sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 main sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`), preventing multi-agent bloat. Full gate alone MAY add one bounded cheap precheck seat: pass mechanical checks before freeze, then run precheck concurrently with independent blind observation on identical frozen content, with neither seeing findings before `ΔObs` seals; reconcile after both arrive. Small changes SHOULD precheck in-session.
 
 ```mermaid
 flowchart LR
@@ -28,11 +28,13 @@ flowchart LR
         S4 --> S5["build-regression-gate<br/>Mechanical & Outlet Guards"]
     end
 
-    subgraph Gate["Spec-Delta Merge Gate (2 Sessions Default / <= 3 Max)"]
+    subgraph Gate["Spec-Delta Merge Gate (2 Main Sessions Default / <= 3 Max)"]
         direction LR
-        G1["Main Agent<br/>Seal Spec0 + DeltaSpec Off-Repo First"] --> G2["Implement (Delta Worktree Recommended)<br/>Copy & Strip Blinded Snapshot"]
+        G1["Main Agent<br/>Seal Spec0 + DeltaSpec Off-Repo First"] --> G2["Implement (Delta Worktree Recommended)<br/>Mechanical Checks, Strip & Freeze Snapshot"]
         G2 --> G3["1 Ephemeral Blind Observer<br/>Emit DeltaObs & Exit"]
-        G3 --> G4["Main Agent<br/>Bidirectional Diff"]
+        G3 --> G4["Main Agent<br/>Collect Both Results, Bidirectional Diff"]
+        G2 -.-> P["Optional Bounded Cheap Precheck"]
+        P -.-> G4
         G4 --> G5["HOLD / READY / MERGED<br/>Archive Auth Required"]
     end
 
@@ -60,7 +62,7 @@ Skills only help when the agent remembers to call them. Put this global ladder (
 
 - **L0 (Fast Lane)**: Mechanically provable zero-semantic edits (broken links, formatting, README file-tree sync) -> deterministic gates straight through.
 - **L1 (Routine Code)**: Code/config fixes and features within active contracts -> `verify-change` (Test-First, break-on-purpose anti-stub-fake-green, or read-only review).
-- **L2 (Authoritative Spec Gate)**: Only **external seams** (observable I/O, CLI/API protocols, persisted schemas, core external behavior), the **six contract redlines**, and **system hard invariants** (layering/isolation, security/privacy blocking, unreachable illegal states, quantified performance/resource floors) MAY enter `Spec₀`; internal paths, private signatures, code snippets, internal data/cache structures, contract-preserving library choices, plans, and local tweaks stay in L0/L1. Edits hitting admitted `Spec₀` items, `SKILL.md` (outside L0), or `>= 2` routine reworks -> `gate-spec-merge` (run cross-OS & bilingual preflight first aiming for 1-pass closure; Lite vs. Full; isolated Spikes exempt until converging; `<= 3` blind rounds; pre-bound local archive auth supported).
+- **L2 (Authoritative Spec Gate)**: Only **external seams** (observable I/O, CLI/API protocols, persisted schemas, core external behavior), the **six contract redlines**, and **system hard invariants** (layering/isolation, security/privacy blocking, unreachable illegal states, quantified performance/resource floors) MAY enter `Spec₀`; internal paths, private signatures, code snippets, internal data/cache structures, contract-preserving library choices, plans, and local tweaks stay in L0/L1. Edits hitting admitted `Spec₀` items, `SKILL.md` (outside L0), or `>= 2` routine reworks -> `gate-spec-merge` (mechanical checks incl. cross-OS before freeze; frozen Full may parallelize cheap precheck with independent blind observation aiming for 1-pass closure; Lite vs. Full; isolated Spikes exempt until converging; `<= 3` blind rounds; pre-bound local archive auth supported).
 
 | Moment | Use first |
 |---|---|
@@ -74,9 +76,10 @@ Skills only help when the agent remembers to call them. Put this global ladder (
 
 ---
 
-## What Makes `0.8.0` Distinct
+## What Makes `0.9.0` Distinct
 
-- **Hard-Slimmed `SKILL.md` (`<= 3,000` UTF-8 bytes each) & 3–4 Line Plain-Language Receipts**: Each skill keeps only its Happy Path, core redlines, short imperative steps, and 1-level `references/*.md` pointers—mechanically enforced by `check-format.mjs`.
+- **Hard-Slimmed `SKILL.md` (`<= 3,000` UTF-8 bytes each) & 3–4 Line Plain-Language Receipts**: Each skill keeps only its Happy Path, core redlines, short imperative steps, and 1-level `references/*.md` pointers—with the byte cap mechanically enforced by `check-format.mjs`. Design defaults: at most 4 top-level redlines and 5 steps (not a mechanical count gate); no relocation or bundling to hit counts, only contextual detail moves to mandatory same-skill references.
+- **Layered Review with Less Friction**: Precheck never replaces independent blind observation or full semantic review. Batch minor objective defects on frozen candidates; skip a new blind round only with proven zero semantic change and exact diff verification; re-observe affected scope for material defects. Pin candidate and actual evidence separately; no automatic promotion.
 - **Proceed, Then Present**: Locally reversible, reviewable actions (local commits, atomic splits, isolated temp-dir tests, local lesson updates) execute and report with evidence; mandatory stops narrow strictly to the six contract classes and external/irreversible redlines.
 - **Fail-Closed Tiered Commit Gate & 1-Command Blind Packs**: `check-commit-msg.mjs` accepts explicit `--paths-file`/`--path` inputs from `.githooks/commit-msg` (subject-only for pure non-strict doc/chore edits; other strict commits check Conventional subjects, a blank line, and a nonempty body. Commit memory’s semantic obligations and existing target repo formats still apply, without a universal four-section or "none" filler requirement; mechanical acceptance is not semantic sufficiency); `acceptance/make-blind-pack.mjs` automates `.git`/doc stripping and CRLF-clean `git -c core.autocrlf=false diff --no-index --stat`.
 
