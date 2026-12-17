@@ -1,9 +1,11 @@
 ---
 name: scope-change
-description: Turn feedback, bug reports, proposals, external patches, or disputed PRs into an actionable, testable scope separating commitments, approvals, invariants, and trade-offs. Supports native contracts and OpenSpec. Not for coding, tracing, sign-off, or spec-merge gating.
+description: Scope feedback, bugs, proposals, patches or disputed PRs into testable commitments, experiments and pending decisions. Native contracts or OpenSpec. Not for coding, tracing, sign-off or spec gating.
 ---
 
 # Turn "Make It Better" into a Testable Scope
+
+work-like-a-magpie · 0.10.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
@@ -23,7 +25,7 @@ With write permission on an undisputed small bug within active contracts plus a 
 1. **Verify raw facts**: Read the thread to its last comment (stop if paused; review existing patches first). Lock surface (GUI/TUI/CLI, OS, version, state) and raw input bytes; treat guesses as clues.
 2. **Separate commitment vs. approval**: Find active clauses on target ref (contracts, ADRs, approved issues; if OpenSpec is used, read `openspec/specs/` and `openspec/changes/`—MUST NOT initialize it). Closed issues, code, and green tests never grant approval.
 3. **Write observable scenarios**: State `pre-state -> action -> prior -> new`, >= 1 adjacent invariant, and exclusions (never algorithm steps).
-4. **Split & filter spec scope**: Read [split-a-proposal.md](references/split-a-proposal.md) for mixed proposals & `Spec₀` filter. Mark items `approved/spike-only/pending <owner>`, list docs, flag `spec_amendment` ONLY for external seams, six contracts, or hard invariants (exclude internal paths/code/libs/plans/tweaks; seal off-repo pre-edit; read-only only flags).
+4. **Split decisions**: Read [scope rules](references/split-a-proposal.md). Mark each `approved/spike-only/pending <owner>` and affected docs. Flag `spec_amendment` ONLY for external seams, six contracts or hard invariants entering/changing commitments. Seal off-repo before formal edits; read-only only flags.
 
 ## Receipt
 

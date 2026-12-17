@@ -1,9 +1,11 @@
 ---
 name: verify-change
-description: Sign off routine code/config changes, re-adjudicate post-condition evidence, catch fake fixes or stub false greens, or rule on spec drift via real entries and break-on-purpose proof. Not for scoping, CI wiring, or spec-merge gating.
+description: Sign off routine code/config, rejudge conditional approvals with new evidence, catch fake fixes, stub greens or spec drift via real runs and breakage. Not for scope, gate wiring or spec gating.
 ---
 
 # Record What Actually Happened Before Judging It
+
+work-like-a-magpie · 0.10.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 

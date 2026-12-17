@@ -1,9 +1,11 @@
 ---
 name: trace-subsystem
-description: Trace a real user action through routing state to the active implementation, sibling branches, downstream derivatives, and verify entries when onboarding, suspecting the wrong path, or debugging multi-state routing. Not for product scope rulings or release sign-off.
+description: Onboarding, suspected misrouting or multi-state debugging? Trace a real action to the live path, siblings, derivatives and checks. Not for scope or release sign-off.
 ---
 
 # Find the Path This Request Actually Runs
+
+work-like-a-magpie · 0.10.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
@@ -22,7 +24,7 @@ Single-file logic with one entry point and no migration state, routing branches,
 1. **Pick isolation mode first**: For blind takeover tests, stop before reading history/threads and follow [cold-start-eval.md](references/cold-start-eval.md). Otherwise check recent mainline commits and read the thread to its last comment; claim publicly before parallel edits if authorized (confirm stale claims > 1 day are idle).
 2. **Trace the real path**: Lock action, version/SHA, and routing state; follow `entry -> dispatch -> active symbol -> side effect -> consumer readback` (matching names are candidates, not proof). When old/new paths coexist, read [migration-ownership.md](references/migration-ownership.md). Label hops `observed-run / source-inferred / unverified` and preserve many-to-many branches.
 3. **Run three sweeps**: Check **siblings** (adapters, guards, errors), **downstream derivatives** (caches, indexes, assertions, breakpoints), and **first-hand external facts** (or write `Not tried against <target>`).
-4. **Leave signposts & isolate parallel work**: When authorized, update the owning page (`clause <-> state -> caller -> active symbol -> verify & untested`) and add reverse signposts in misleading legacy files; keep parallel edits in separate worktrees with full logs.
+4. **Leave signposts & isolate parallel work**: When authorized, update the owning page (`clause <-> state -> caller -> active symbol -> verify & untested`) showing state owner, failure behavior and what ordinary vs. privileged paths prove; add reverse signposts in misleading legacy files; keep parallel edits in separate worktrees with full logs.
 5. **Hand off if interrupted**: State ruled-out causes, counter-evidence, and next check; for cross-session handoff read [handoff.md](references/handoff.md) and fill the 3 sender lines.
 
 ## Receipt

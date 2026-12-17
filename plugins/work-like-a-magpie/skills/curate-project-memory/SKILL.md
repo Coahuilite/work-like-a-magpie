@@ -1,9 +1,11 @@
 ---
 name: curate-project-memory
-description: Prepare tiered Git commits, match lessons (LESSONS.md) before acting, trace decisions, sync owning docs, or metabolize recurring incidents. Not for scoping, verification, or spec-merge gating.
+description: Reflect at milestones or corrections. Match lessons (LESSONS.md) before acting, trace decisions, sync docs, tier commits and promote lessons. Not for scope, verification or spec gating.
 ---
 
 # Let the Next Clean Checkout Answer "Why"
+
+work-like-a-magpie · 0.10.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
@@ -19,10 +21,11 @@ Throwaway drafts never entering Git, issues, or docs MAY skip.
 
 ## Steps
 
-1. **Locate truth & match lessons**: Pin ref (no forced folders/external memory): contracts=commitments, code+runs=reality, issues=status, Git=rationale, lessons=pitfalls. Before implementing, committing, pushing, releasing, or handing off, match every lesson's condition and execute hits.
-2. **Sync docs on contract/entry change**: Update owning docs in the same change when contracts, states, failures, or verify entries change; skip on pure internal refactors ([decisions-and-history.md](references/decisions-and-history.md#current-rationale-vs-past-decisions)).
-3. **Tiered commits & lessons**: Follow [commit-hygiene.md](references/commit-hygiene.md#when-splitting-is-mandatory) (relaxed: subject only; strict: facts in repo format; no universal slots; no-test `gap+owner+backfill`, no repeat waiver; rewrite `fixup!`). Append breach lessons in the fix commit; at `Seen >= 2` across days, promote or route to a gate (or note why not) and shrink with provenance pointer.
-4. **Audit tree & handoff**: Check staged, branch diff, and untracked files; keep private data local ([decisions-and-history.md](references/decisions-and-history.md#private-measurements-that-can-only-be-audited)). Unfinished handoffs fill 5 `Sent Handoff` slots (base, landed/run, dirty/local, pending docs/gates, next).
+1. **Pin ref**: No forced folders/external memory. Contracts=promises, code+runs=facts, issues=status, Git=why, lessons=pitfalls. Before implementation, commit, push, release or handoff, match every lesson and apply hits.
+2. **Reflect**: At milestones, corrections, rework or takeover gaps, read [decision rules](references/decisions-and-history.md#reflect-on-the-work); look for goal drift, missed checks and wasted effort in the evidence. No finding, no extra report.
+3. **Sync**: When contracts (duties, interfaces, CLI, compatibility), states, failures or check entries change, read [consumer access and current rationale](references/decisions-and-history.md#consumer-access) and update owning docs in the same change; skip pure internal refactors.
+4. **Commit**: Follow all [commit rules](references/commit-hygiene.md#when-splitting-is-mandatory), including gaps and rewrites. Log breaches in the fix commit. At cross-day `Seen >= 2`, promote or route to a gate (else say why); shrink with provenance.
+5. **Audit**: Check staged, branch diff and untracked. Keep [private data](references/decisions-and-history.md#private-measurements-that-can-only-be-audited) local. Unfinished: fill 5 `Sent Handoff` slots (base, landed/run, dirty/local, pending docs/gates, next).
 
 ## Receipt (Plain + 4 Lines)
 

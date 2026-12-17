@@ -1,6 +1,6 @@
 # Work like a Magpie
 
-[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.10.0-blue.svg)](plugins/work-like-a-magpie/plugin.json)
 [![Agent Plugins](https://img.shields.io/badge/Agent_Plugins-1.0.0-0A7EA4.svg)](https://agent-plugins.org/specification)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-6_Standalone-2E8B57.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-24%2B_Zero--Dep-339933.svg)](acceptance/check-format.mjs)
@@ -10,39 +10,22 @@
 
 > *"We only edited the label, and the old list disappeared."*
 
-**Work like a Magpie** distills the battle-tested engineering discipline of [yetone/magpie](https://github.com/yetone/magpie) into **six standalone, zero-MCP Agent Skills** packaged as symmetric **English** and **Chinese** [Agent Plugins 1.0.0](https://agent-plugins.org/specification) bundles. It is designed to free maintainers from repetitive accept/deny loops through repository-native memory, explicit stop redlines, falsifiable break-on-purpose verification, mechanical regression gates, and a transactional spec-delta merge gate.
+**Work like a Magpie** borrows a question from [Magpie](https://github.com/yetone/magpie): what evidence would expose a mistake even if all the checks were green? Use your own project’s commitments and real entry points to answer it. The six skills work independently, in English or Chinese, without an MCP server.
 
----
+For a missing list, start with `trace-subsystem` to find the path the affected user takes. If you already have the failing path and an approved fix, go straight to `verify-change`.
 
-## Workflow & `<= 3` Main Session Topology (Skills != Permanent Agents)
+## When to bring in a blind observer
 
-Routine engineering runs inside **1 main session**; only work that amends an authoritative spec or plugin rules invokes **`gate-spec-merge`**, before the first edit, using **2 main sessions by default** (`Main Agent` + `1 Ephemeral Blind Observer`) or **3 main sessions max** (`Coordinator/Reconciler` + `Implementer` + `1 Ephemeral Blind Observer`). Mechanical checks must pass before freeze; both cheap precheck and independent blind observation must be completed, and small changes SHOULD precheck in the main session. Full gate alone MAY add one separate, bounded cheap precheck seat (outside the main-session cap) and MAY run both reviews concurrently after freezing identical candidate content. The optional parts are the extra seat and concurrency, not the precheck itself; neither review may see the other's findings before `ΔObs` seals, and the coordinator must collect both results before reconciliation.
+- **Trying alternatives?** With permission, use a reversible, isolated blueprint for behavior nobody relies on yet. Check the real entry and at-risk neighbors each iteration. Keep the results, not a separate spec and blind review for every variant.
+- **Ready to commit to behavior?** Before formal implementation or adoption, extract the approved observable changes, exclusions and invariants. Seal the delta off-repo. An experiment cannot merge directly. For internal changes with no other trigger, use routine verification without an empty delta.
+- **Changing an existing promise, a high-risk contract, a hard invariant or a skill rule?** Gate before editing. The same applies after `>= 2` routine reworks on one failure. Trying different designs does not count.
 
-```mermaid
-flowchart LR
-    subgraph Daily["Daily Engineering (1 Main Session)"]
-        direction LR
-        S1["scope-change<br/>Triage & Redlines"] --> S2["trace-subsystem<br/>Real Path & Siblings"]
-        S2 --> S3["verify-change<br/>Run & Break-on-Purpose"]
-        S3 --> S4["curate-project-memory<br/>Commits, Docs & Lessons"]
-        S4 --> S5["build-regression-gate<br/>Mechanical & Outlet Guards"]
-    end
+<details>
+<summary>Who reviews what? One daily session, two by default for the gate</summary>
 
-    subgraph Gate["Spec-Delta Merge Gate (2 Main Sessions Default / <= 3 Max)"]
-        direction LR
-        G1["Main Agent<br/>Seal Spec0 + DeltaSpec Off-Repo First"] --> G2["Implement (Delta Worktree Recommended)<br/>Mechanical Checks, Strip & Freeze Snapshot"]
-        G2 --> P["Required Cheap Precheck<br/>Main session or separate bounded seat in Full"]
-        P -->|Sequential| G3["1 Ephemeral Blind Observer<br/>Emit DeltaObs & Exit"]
-        G2 -. "Optional concurrency in Full only" .-> G3
-        G3 --> G4["Main Agent<br/>Must Collect Both Results, Bidirectional Diff"]
-        P --> G4
-        G4 --> G5["HOLD / READY / MERGED<br/>Archive Auth Required"]
-    end
+Pair the main session with one fresh blind observer. Split implementation from coordination only for large changes (three main sessions maximum). Pass mechanical checks before freezing. Both the cheap precheck and independent observation are required on the same snapshot. Run the precheck in-session for small edits. Only Full mode allows an extra time-boxed precheck seat or parallel review. No sharing until `ΔObs` is sealed; reconcile after both results arrive. Stop after three unresolved rounds. Archiving needs separate or pre-bound authority.
 
-    S1 -. "Amends spec: seal before editing" .-> G1
-```
-
----
+</details>
 
 ## Six Standalone Skills
 
@@ -59,11 +42,11 @@ Every skill works with **native project contracts/ADRs/issues** and supports **O
 
 ### Optional: A Resident Timing Table & Tier Ladder for Your `AGENTS.md`
 
-Skills only help when the agent remembers to call them. Put this global ladder (`L0` fast lane / `L1` routine code / `L2` authoritative spec gate) and timing table into your repository's always-loaded `AGENTS.md` (this plugin ships no separate routing skill):
+If your agent reads project instructions at startup, adapt just the relevant triggers. These are alternatives, not a pipeline.
 
 - **L0 (Fast Lane)**: Mechanically provable zero-semantic edits (broken links, formatting, README file-tree sync) -> deterministic gates straight through.
 - **L1 (Routine Code)**: Code/config fixes and features within active contracts -> `verify-change` (Test-First, break-on-purpose anti-stub-fake-green, or read-only review).
-- **L2 (Authoritative Spec Gate)**: Only **external seams** (observable I/O, CLI/API protocols, persisted schemas, core external behavior), the **six contract redlines**, and **system hard invariants** (layering/isolation, security/privacy blocking, unreachable illegal states, quantified performance/resource floors) MAY enter `Spec₀`; internal paths, private signatures, code snippets, internal data/cache structures, contract-preserving library choices, plans, and local tweaks stay in L0/L1. Edits hitting admitted `Spec₀` items, `SKILL.md` (outside L0), or `>= 2` routine reworks -> `gate-spec-merge` (mechanical checks incl. cross-OS before freeze; frozen Full may parallelize cheap precheck with independent blind observation aiming for 1-pass closure; Lite vs. Full; isolated Spikes exempt until converging; `<= 3` blind rounds; pre-bound local archive auth supported).
+- **L2 (Spec gate)**: Before adding or changing commitments at external seams, the six high-risk contracts or hard invariants, editing skill rules outside L0, or continuing after `>= 2` same-issue L1 reworks, use `gate-spec-merge`. Leave implementation details and temporary plans out of the spec.
 
 | Moment | Use first |
 |---|---|
@@ -73,11 +56,23 @@ Skills only help when the agent remembers to call them. Put this global ladder (
 | Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
 | Signing off a change (`L1`), or evidence was supplemented after a conditional approval | `verify-change` |
 | Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match lesson applicability conditions first) |
+| At a milestone, after correction or rework, or when takeover reveals a gap | `curate-project-memory`: compare the result with the goal. What did checks miss? What could spare another intervention? If nothing surfaced, stop. |
 | The same failure or stub blind spot must be stopped mechanically | `build-regression-gate` |
+
+### Optional: point to the evidence, not just the skill
+
+**Changing interaction feedback?** Keep project decisions and boundaries at the root. Point to the public client contract → production input handler → check in an ordinary client. A demo that injects state never proves the client receives it.
+
+At the contract, link the active symbol and the existing check. Name the state owner, failure behavior and limits of the evidence. Update this source and broken links when behavior changes; leave working prose alone on internal refactors. Keep proposals and past incidents separate. One README section can do the job.
+
+An isolated reader cannot follow a link to your repo. Carry the minimum facts they need and check them against the source when it changes. [How to choose](plugins/work-like-a-magpie/skills/curate-project-memory/references/decisions-and-history.md#consumer-access).
 
 ---
 
-## What Makes `0.9.0` Distinct
+## Engineering notes · `0.10.0`
+
+<details>
+<summary>Maintainer details: skill limits, review rules, commit checks and bilingual conventions</summary>
 
 - **Hard-Slimmed `SKILL.md` (`<= 3,000` UTF-8 bytes each) & 3–4 Line Plain-Language Receipts**: Each skill keeps only its Happy Path, core redlines, short imperative steps, and 1-level `references/*.md` pointers—with the byte cap mechanically enforced by `check-format.mjs`. Design defaults: at most 4 top-level redlines and 5 steps (not a mechanical count gate); no relocation or bundling to hit counts, only contextual detail moves to mandatory same-skill references.
 - **Layered Review with Less Friction**: Precheck never replaces independent blind observation or full semantic review. Batch minor objective defects on frozen candidates; skip a new blind round only with proven zero semantic change and exact diff verification; re-observe affected scope for material defects. Pin candidate and actual evidence separately; no automatic promotion.
@@ -101,9 +96,13 @@ In `0.4.0` counterfactual testing (Codex `0.172.0`), flipping a single Chinese c
 - **Deterministic Offline Gate**: `acceptance/check-format.mjs` runs on plain Node.js 24+ (0 npm packages) and enforces dual-package presence (no silent single-package degradation), 6 canonical slugs, EN/ZH reference symmetry, `marketplace.json` parity, official AP 1.0.0 `author` object schema, `#fragment` heading anchors, 1-level `references/` depth, zero orphan references, zero leaked internal codewords, normative legend presence, scoped hedge-word bans, and role-separated blind-observer receipt checks.
 - **Self-Hosted Round-Trip Proof**: `0.4.0` was audited by fresh, physically blinded observer sessions (`before-0.3.0` vs. `after-0.4.0` with `.git`, specs, and docs stripped). Round 1 caught a real double-negation inversion in Chinese `gate-spec-merge/SKILL.md` and a permissive modal drift in `build-regression-gate/SKILL.md`; fixing both and re-running Round 2 closed all `HOLD` items to `READY`. Full evidence and untested bounds are recorded in [acceptance/README.md](acceptance/README.md).
 
+</details>
+
 ---
 
 ## Quick Start
+
+**Which copy am I reading?** Look just below the title of the loaded `SKILL.md`. For example, `work-like-a-magpie · 0.10.0` declares the English package and version offline. An unmarked standalone copy has an **unknown version**. Never infer it from upstream. The format check compares each declaration with its package’s `plugin.json`; this is not an integrity check.
 
 ### Option A: Any Coding Agent (Zero Installation)
 Any agent capable of reading local files (Claude Code, Cursor, OpenCode, Antigravity, Codex, etc.) can directly load any skill entry under:

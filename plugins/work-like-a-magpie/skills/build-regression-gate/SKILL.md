@@ -1,9 +1,11 @@
 ---
 name: build-regression-gate
-description: Turn a reproducible failure, recurring regression, repeatable stub/missing-probe gap, or bypassed check into a mechanical regression gate or pre-publication leak guard with 4-way proof. Not for scoping, Day-0 onboarding, or spec reviews.
+description: Build regression or pre-release leak gates with four-way proof for reproducible failures, recurring regressions, repeatable stub/probe gaps or bypasses. Not for scope, Day-0 setup or spec review.
 ---
 
 # Stop the Next Regression, Not Just This One
+
+work-like-a-magpie · 0.10.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 

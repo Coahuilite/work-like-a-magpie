@@ -1,5 +1,17 @@
 # Where Current Rationale, Incidents, and Approved Decisions Belong
 
+## Reflect on the work
+
+At a milestone, correction, rework or takeover gap, compare the accepted goal with what actually ran. Where did a green check miss a user path? What did a maintainer have to repeat? Which check or approval cost effort without changing the decision?
+
+Use the smallest remedy the evidence supports. Correct a missed path where it is checked. For recurring mechanical work, propose automation with a known failure it must catch. Name who will use the remedy next and how to tell whether it helped. Check the result at that use. A proposal is not an incident or permission to wire a gate. If nothing needs changing, stop without adding a report.
+
+## Consumer access
+
+When organizing knowledge, start with a task: who maintains the fact, who needs it, and what can they reach at that moment? Keep one authority. In a connected checkout, give the entry point a short route to the owner; put details where the reader makes the decision. When disconnected, carry only the necessary facts, identify their source and version, and check for drift when the source changes. Fix broken pointers with the change; leave working ones alone. Verify from the consumer’s actual environment. No prescribed tree or form.
+
+Example: for “Can a member export?”, point from the task to the access contract, the live role check and a member’s export result. An administrator’s demo only establishes the administrator path. A reader with just an offline guide needs the applicable role and version there, not a link they cannot open.
+
 ## Current Rationale vs. Past Decisions
 
 Each time Magpie bumped a migrated plugin's minimum version, agents prepended the new reason onto the same comment until several comments ballooned to tens of kilobytes, forcing reviewers to dig through walls of history just to see the current change. The [comment cleanup commit](https://github.com/yetone/magpie/commit/73f620c68286b3e17e54f1ac3e8feac7a5ed2a07) reduced each comment to *"why this current minimum version is set"* without altering the values, leaving full version history intact in Git.

@@ -2,11 +2,19 @@
 
 Use this reference across the spec-merge gate to classify every item objectively and enforce mode, round, and archive rules.
 
+## From blueprint to commitment
+
+- **Before exploring**: Check authorization, isolation and reversibility. Limit Spikes to uncommitted behavior without downstream reliance. No authority means discussion only. Before changing a commitment, a six-contract term, a hard invariant or a non-cosmetic skill rule, stop and gate first; obtain required approval. The same applies after `>= 2` routine reworks on the same failure. Trying alternatives is not rework.
+- **While exploring**: Keep the goal and protected neighbors in the blueprint. For each iteration, check the affected real entry and at-risk neighbors; retain version, result and gaps in existing work notes. No per-variant seal or blind round. Discarded work needs no promotion.
+- **Before adoption**: Before formal implementation or any consumer relies on the result, extract only approved observable changes against the baseline. Derive expectations from approved goals, not the prototype. If nothing qualifies under §0 and no other trigger applies, verify the formal change as routine work without an empty delta. Otherwise exclude pending options, name adjacent invariants, then seal the batch and follow the normal freeze, blind review, reconciliation and archive rules. A later scope change needs a new seal.
+
+Example: compare layouts in an isolated preview. Keep the approved export columns, not the discarded layouts, in the delta. Changing the default export format requires approval and sealing **before** the change, even during exploration.
+
 ## 0. `Spec₀` Admission Filter (Entry & `HOLD` Gate)
 
 Keep `Spec₀` and `ΔSpec` narrow and sharp at external boundaries:
 
-- **Admitted (changes trigger the spec-merge gate)**:
+- **Admitted (new or changed commitments trigger the gate)**:
   1. **External seams**: user/downstream-observable inputs/outputs, CLI/API protocols, persisted schemas, and core external behaviors;
   2. **Six high-risk contract redlines**: defaults, billing/cost, compatibility, success semantics, deletion behavior, and user-irreversible migration;
   3. **System hard invariants**: architectural layering/isolation boundaries, security & privacy blocking baselines, unreachability of illegal states, and quantified hard performance/resource baselines.
