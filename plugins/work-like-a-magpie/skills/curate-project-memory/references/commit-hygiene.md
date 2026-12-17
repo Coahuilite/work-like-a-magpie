@@ -47,5 +47,5 @@ On local Node.js 24, ran `node scripts/verify-release.mjs --local-only` -> exit 
 
 ## Rewrite Discipline for Squash, Merge, and Amend
 
-- **Squash / Merge / `fixup!`**: Temporary `fixup!`/`squash!` commits belong only on private/feature branches and MUST be rewritten before landing on mainline. Never dump raw `wip`, `fix typo`, or `try again` commit chains into the merged body; rewrite into one clean subject and body describing the final merged state, listing only checks actually run against that final state.
+- **Squash / Merge / `fixup!`**: Use `fixup!` and `squash!` only on temporary local branches. You MUST rewrite these commits before merging into mainline. Never dump raw `wip`, `fix typo`, or `try again` commit chains into the merged body; rewrite into one clean subject and body describing the final merged state, listing only checks actually run against that final state.
 - **Amend**: After editing files or re-running checks with `git commit --amend`, update the changes and trade-off rationale, actual verification, and material untested behavior so no stale test claim survives.

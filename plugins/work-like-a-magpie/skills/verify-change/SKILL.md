@@ -1,35 +1,35 @@
 ---
 name: verify-change
-description: Sign off routine code/config, rejudge conditional approvals with new evidence, catch fake fixes, stub greens or spec drift via real runs and breakage. Not for scope, gate wiring or spec gating.
+description: Sign off routine code or config, reassess new evidence after conditional approval, and spot fake fixes, false greens from stubs or spec drift. Exercise real entries and distinguish routine review from high-risk blind observation. Not for scoping, wiring gates or merging specs.
 ---
 
 # Record What Actually Happened Before Judging It
 
-work-like-a-magpie · 0.10.0
+work-like-a-magpie · 0.11.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
 ## Redlines
 
-- **Zero main-tree pollution**: Run break-on-purpose in a disposable copy/worktree. MUST NOT weaken assertions; fix code to restore commitments, get written approval to change them.
-- **Disclosure & role split**: Never leak private text, paths, or secrets. Single-session reviews MUST use Receipt B (`Single-Session Review (Non-Blind)`). Escalate via [blind-observer.md](references/blind-observer.md) only on high risk, severe drift, or bias; blind observers emit ONLY Receipt A and stop—MUST NOT emit `Pass` or verdicts.
-- **Re-adjudication & SHA pin**: Post-condition evidence MUST return to the original or equal-standing fresh reviewer. Receipt `candidate` MUST match delivered SHA; later edits invalidate it.
+- **Protect the original criterion.** Break the fix only in an isolated copy or worktree. MUST NOT weaken assertions. Fix the implementation to restore a commitment; obtain written approval to change it.
+- **Choose roles first.** Routine review uses one session and non-blind receipt B. Escalate only for high risk, serious spec drift disputes or suspected confirmation bias, following [blind review §§1–3](references/blind-observer.md#1-coordinator-vs-observer-split). The observer follows only observer duties in §§1–2, returns A and stops. MUST NOT issue a verdict or report `Pass` as observer. Never disclose private text, paths or credentials.
+- **Identify the delivery.** Supplemental evidence after conditional approval MUST return to the original reviewer or a fresh peer of equal standing. The candidate SHA MUST match the delivery. Later changes invalidate the evidence except a receipt-only commit.
 
-## Skip
+## When to skip
 
-Mechanically provable zero-semantic edits (typos, links, formatting) skip break-on-purpose.
+For mechanically provable zero-semantic typo, link or formatting fixes, skip deliberate breakage. Still check links and rendering.
 
 ## Steps
 
-1. **Lock baseline & target**: Pin candidate SHA, real entries, baseline commitment, and target (OpenSpec: `specs/` vs. `changes/`).
-2. **Run & compare twice**: Run trigger, adjacent, and failure paths with readback (verify hinted commands in a copy); compare `vs. baseline` and `vs. target`.
-3. **Prove falsifiability**:
-   - *Test-First*: Write/observe failing repro -> pass waives extra revert.
-   - *Break-on-purpose*: In a copy, revert/disable the fix from the real entry ([cache-review.md](references/cache-review.md) for cache). If a stub stays green, disqualify it and log `(entry, failure, owner)` instead of `Pass`.
-   - *Read-Only*: Follow [blind-observer.md](references/blind-observer.md); cap unverified counterfactuals at `Incomplete Evidence`.
-4. **Finish & sanitize**: Run local suites; trial-merge & re-run before PR merge; sanitize samples via [replayable-events.md](references/replayable-events.md).
+1. **Set expectations.** As reviewer, pin the candidate SHA, real entry, baseline commitment and approved target. With OpenSpec, distinguish `specs/` from `changes/`. Do not take expectations from the same generator as the output. Before handling private samples read the [redaction rules](references/replayable-events.md#general-relationship-preserving-redaction-rules) and the verification standard that follows.
+2. **Run and compare.** Exercise the trigger, adjacent behavior and failure at the real entry and read back as a consumer. Run any suggested command in a copy. Explain separately what changed from baseline and whether the target was met. For blind review, wait for sealed observations before comparing.
+3. **Show the check catches the defect.** Choose by authority and existing evidence:
+   - **Read-only**: inspect recorded evidence under [§4](references/blind-observer.md#4-read-only-reviewer-branch-no-write-permission) without editing. An unverified counterfactual caps the verdict at `Incomplete Evidence`.
+   - **Test-First**: if the same reproduction failed for the right reason before the fix and now passes, no extra revert is required.
+   - **Otherwise**: for a cache fix, follow the [cache check](references/cache-review.md#minimal-check-in-your-project). In the copy, revert the fix or disable the new code path. Confirm the same failure, restore and verify success. A config or CLI switch alone cannot prove a new feature. Build, startup and fixture failures do not count. If a stub stays green with the real path off, disqualify it, name the entry, expected failure and evidence owner. MUST NOT sign off.
+4. **Handle risks and finish.** For disputes, retirement, suites or PRs, apply the relevant [§5 rules](references/blind-observer.md#5-verification-edge-details-preserved-rules). Run and record local suites. Trial-merge with mainline and rerun before merging a PR. For operations outside your authority, review existing evidence under §4 and report gaps.
 
-## Receipt (Plain Language + A/B)
+## Receipt
 
 ### A. Blind Observer (Stop Immediately)
 ```text
@@ -38,10 +38,8 @@ Observed | candidate=<SHA>; entry=<cmd/exit>; behavior=<observed/inferred/untest
 Bounds | contamination=<step/"none">; untested=<gaps/"none">; disclosure=<level>
 ```
 
-### B. Adjudication
-```text
-Verdict | <Single-Session Review (Non-Blind) / Sealed Blind> | <Pass/Incomplete/Fix Impl/Fix Docs/Remove/Adopt/Undetermined>: <summary>
-Refs | base=<SHA>; candidate=<SHA>; trial=<SHA/"N/A">; base/target=<status>
-Proof | runs=<cmd/exit>; proof=<Test-First/break-restore/stub-disqualified/untested>; adj=<res>
-Untested | gaps=<entry+owner/"none">; pending=<item/"none">
-```
+### B. Adjudication Receipt
+
+Lead with **Single-Session Review (Non-Blind)** or **Sealed Blind**, then **Pass / Incomplete / Fix Impl / Fix Docs / Remove / Adopt / Undetermined** and the impact on users.
+
+Give both comparisons, adjacent results and how the check proved effective. Disclose unverified or invalid probes, untested entries, evidence owners and pending decisions. For base, candidate and applicable trial SHAs, commands and exit codes, you MAY cite an accessible sanitized record of this run instead of copying it. The full receipt remains valid.

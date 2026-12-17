@@ -1,39 +1,38 @@
 ---
 name: build-regression-gate
-description: Build regression or pre-release leak gates with four-way proof for reproducible failures, recurring regressions, repeatable stub/probe gaps or bypasses. Not for scope, Day-0 setup or spec review.
+description: Build a regression gate or a pre-release leak check for reproducible failures, recurring regressions, repeatable false greens, missing probes or bypasses. Verify it with four runs. Not for scoping, starting a project without tests or reviewing specs.
 ---
 
 # Stop the Next Regression, Not Just This One
 
-work-like-a-magpie · 0.10.0
+work-like-a-magpie · 0.11.0
 
 Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.
 
 ## Redlines
 
-- **Fix != gate-wiring approval**: Wiring a mandatory local/CI gate requires separate authorization. Read-only reviews MUST deliver miss points and plans only (within write scope, isolated-copy tests proceed without asking).
-- **Respect repo limits & remote control plane**: Obey no-new-test or locked-workflow bans (deliver a plan or request exemption). Remote branch protection, signing keys, and pushes MUST have separate authorization.
-- **Zero real credentials**: Ordinary gates, export checks, and untrusted code MUST NOT touch real secrets or private samples; never echo matched canary secrets.
+- **A fix does not authorize wiring.** In read-only mode deliver only the miss analysis and plan. Within write scope verify directly in an isolated copy. Making a check mandatory in a daily command or CI MUST have separate explicit approval.
+- **Respect project boundaries.** For restrictions such as no new unit tests or locked workflows, deliver a plan or request an exemption. Changing remote branch protection or keys, or pushing, MUST have separate authorization.
+- **Protect credentials and samples.** Ordinary gates, export checks and external code MUST NOT access real secrets or private samples. Never echo a matched secret.
 
-## When to Skip
+## When to skip
 
-Non-reproducible host glitches or unadjudicated product preferences MAY skip mechanical gates.
+You MAY skip mechanical gates for sporadic host glitches that resist reproduction or undecided product preferences.
 
 ## Steps
 
-1. **Pin incident & pass boundary**: Anchor a reproducible failure or recurring gap to an existing obligation; state what bad input fails and what legal near-match MUST pass (fix flakiness first).
-2. **Pick a hard-to-game judge**: Reuse validators or consumer readbacks (MUST NOT self-generate expected values); measure functional/consumer outputs, derive whitelists from source, and fail on stale derived indexes.
-3. **Wire where changers run**: Trace command/CI filters and exit propagation; pull late checks earlier or graduate repeatable stub blind spots into minimal real/headless gates via [where-the-check-runs.md](references/where-the-check-runs.md).
-4. **Verify by branch**: *Read-only*: deliver obligation, miss point, wiring plan, cost, blind spots. *Authorized* (isolated copy via real entry): run **4-way proof** — **Good** passes; **Bad** exits non-zero naming the defect; **Bypass** passes when disabled (note first outer guard for twin local guards); **Recovery** runs any hinted command verbatim (else standard fix + `no hint`) plus consumer readback. Sign only tested layers.
-5. **Check pre-pub outlets**: When outbound content, audience, or channel changes, audit all outlets (diff, PR, logs, archives, media); authorized runs test a synthetic canary secret in a temp dir (non-zero, aborts, no echo; same-fixture clean recovery) and list uncovered outlets.
+1. **Define what to catch.** Tie a reproducible failure or recurring gap to a commitment. Explain which constraint the bad input violates and which legal near-match MUST pass. Stabilize the reproduction first.
+2. **Find an independent judge.** Reuse validators or read back the functional result as a consumer. MUST NOT generate expectations from the implementation under test. Derive allowlists from source and fail on stale derived indexes. For derived artifacts, cross-project claims or private checks, read [additional rules](references/where-the-check-runs.md#additional-gate--outlet-discipline-preserved-rules).
+3. **Locate the daily entry.** Read [how to pick the wiring point](references/where-the-check-runs.md#how-to-pick-the-wiring-point-in-your-project). Trace command and CI filters and exit propagation. Move late checks earlier. For commit checks read the commit-message section there. For repeated stub false greens read the permanent probe section and use a minimal real or headless probe crossing the affected boundary.
+4. **Verify within authority.** In read-only mode give the obligation, miss point, wiring plan, cost and blind spots. When authorized to implement, run four comparisons through the real entry in an isolated copy:
+   - A valid input passes.
+   - The bad input fails with a nonzero exit and names the target defect.
+   - With the guard temporarily disabled, the bad input passes. For twin local guards, identify the first outer guard that intercepted it.
+   - Restore the guard. Run any suggested repair command verbatim at the original failure site. Otherwise apply the standard fix and mark `no hint`. Read back the recovery as a consumer.
+5. **When outbound content, audience or channel changes**, follow the [outlet rules](references/where-the-check-runs.md#additional-gate--outlet-discipline-preserved-rules). Inventory every outlet, including diffs, PRs, logs, archives, audio and video. With implementation approval, use a synthetic secret in a temp directory: require a nonzero exit, abort and no echo, then verify recovery on the same fixture. List uncovered outlets.
 
 ## Receipt
 
-Summarize in plain language, ending with:
+Lead with what the gate catches and where. Claim only the observed layer: **Read-Only / Local Gate / CI Verified / CI & Protection**. Give the commitment source, command or workflow, cost, blind spots and retirement condition.
 
-```text
-Verdict | <Read-Only / Local Gate / CI Verified / CI & Protection>: <defect & entry>
-Scope | obligation=<clause/issue>; entry=<command/workflow>
-Proof | four_way=<good/bad/bypass/recovery exits/"read-only">; readback=<result/"N/A">
-Gaps | cost_blindspots=<latency/uncovered>; retire_when=<condition>
-```
+For implementation, report the four exit codes and consumer readback. You MAY cite accessible sanitized records from that version. Never invent results for read-only work or omit gaps. The full receipt remains valid.

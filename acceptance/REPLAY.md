@@ -61,6 +61,41 @@ try {
 
 `plugin list` 查两个插件是否启用；最后两行通过新进程的 `skills/list` 分别查英文主包（`work-like-a-magpie@magpie-local`）与中文平行包（`work-like-a-magpie-zh@magpie-local`）实际贡献的六项技能。`codex-skill.mjs` 按所选 `--plugin` ID 或 `--installed-skills` 根目录精确过滤错误，并提供有界 `--timeout <ms>`（默认 `120000`）防止挂死。注册、缓存和配置全部留在临时测试目录内。
 
+## 双语技能写作
+
+不引入伪 DSL，不向插件 `references/` 复制重复的语法手册。
+
+1. **图例**：每份 `SKILL.md` 顶部逐字放 1 行图例（`check-format.mjs` 强制）。
+   - EN：`Normative terms: MUST / MUST NOT = mandatory; SHOULD / SHOULD NOT = recommended unless justified; MAY = permitted; bare imperatives in Steps = required actions once entered.`
+   - ZH：`规范用语：必须／不得＝硬要求；宜／不宜＝无正当理由须遵守的推荐；可＝仅表许可；步骤内祈使句＝进入该分支后即须执行的动作。`
+2. **5 槽一一对应**（防止中英执行强度漂移，例如 `append` 被软译成“可记入”）：
+
+| EN | ZH | 含义 |
+|---|---|---|
+| `MUST` | `必须` | 硬义务，不可自行跳过 |
+| `MUST NOT` | `不得` | 硬禁止 |
+| `SHOULD` | `宜` | 无正当理由须遵守的推荐（不同于写明进出条件的“默认”分支） |
+| `SHOULD NOT` | `不宜` | 无正当理由不得采取 |
+| `MAY` | `可` | **仅表许可**，不用于必做步骤，也不表示“能力” |
+
+3. **步骤写法**：条件在前、祈使在后。红线与步骤节内禁用软化词：`按需阅读`、`按需参考`、`按需使用`、`尽量`、副词 `优先`、`酌情`、`视情况`、`可记入` / `as needed`、`try to`、`preferably`、`if possible`。`references/*.md` 的历史案例叙述、代码块与技术名词（如“优先级”）不受此限。
+4. **主会话上限 `<= 3`（技能 ≠ Agent）**：常规技能在 1 个主会话内运行；`gate-spec-merge` 默认 2 个主会话（主会话 + 1 个一次性盲观察者），上限 3 个主会话（协调/对账 + 实现 + 1 个一次性盲观察者）。仅全量闸门可另设 1 个限时廉价预检席（小改宜会话内做），冻结同一候选后与盲观察并发，`ΔObs` 封存前不得互见结论；不得增设常驻 Agent 或第二盲观察者。
+5. **主干设计默认值**：每语种每技能宜 `<= 4` 条顶层红线、`<= 5` 个执行步骤（非机械计数门禁）。一条一责，主干只留必要的无条件/高风险决策；有明确减负收益才将条件性规程移到同技能一跳参考并写明必读触发。不得靠拼接条款凑数或删独有义务；项目规则归项目，历史归 Git。以中文权威含义为准，同步英文并回译复核。
+
+## 插件版本同步
+
+`plugins/` 任一内容变更，必须在同一提交里按下表升两份 `plugin.json`、12 份 `SKILL.md` 标题下的包名版本行与双语 README 徽章，两包始终同版本。
+
+查离线版本漂移：以所属包清单为准 → [checkSkillIdentity](check-format.mjs) 比对入口 → [格式检查](#根清单与技能格式)。声明不证明内容完整。
+
+| 级别 | 什么时候升 |
+|---|---|
+| PATCH | 只修错字、链接、格式或澄清措辞，不增删任何义务 |
+| MINOR | 向后兼容的新增：新增或收紧义务、新增参考文件、新增回执字段 |
+| MAJOR | 破坏性变更：删除或改名技能 slug、移除既有义务、改变调用方式或回执结构使旧用法失效 |
+
+`1.0.0` 之前，破坏性变更也只升 MINOR，但提交标题必须带 `!`。
+
 ## 本仓预检与证据复用
 
 准备交接或冻结候选时，在可信的 WLAM 工作树中运行（Node.js 24+、Git）。把 `<base>` 换成评审前确定的基线提交，不要用已移动的分支冒充原基线。
@@ -69,7 +104,7 @@ try {
 node ./acceptance/preflight.mjs --base <base>
 ```
 
-此命令不联网、不提交。它运行下方的格式检查；范围包含 `acceptance/*.mjs` 时也运行脚本自测，其他改动可加 `--tests` 主动运行。不再重复跑已覆盖且输入未变的检查。它不替你执行产品验收或盲审。
+此命令不联网、不提交。它运行下方的格式检查；范围包含 `acceptance/*.mjs` 时也运行脚本自测，其他改动可加 `--tests` 主动运行。每次调用都会执行选中的检查。已有同一候选的有效结果时，直接引用，不必重新调用。它不替你执行产品验收或盲审。
 
 - **看范围**：标准输出的 JSON 记录基线、启动时的 HEAD、Node 版本和检查命令、退出码与终止信号。`diff` 汇总基线到 HEAD 的变化与本地改动（含未跟踪非忽略文件，重命名两端分别计）；`oneSided` 仅提示双包只动一侧的相对路径。两边都改过不等于译文等义。路径不能决定语义分档。
 - **复用证据**：只有 `tree=clean` 时才给出候选提交号。脏树结果仅供本地诊断，`candidate=null`。运行前后发现 HEAD 或状态列表变化时，结果作废。保持工作树独占；前后取样不能发现中途改了又还原的内容。核对候选和实跑项后，直接引用可访问的结果，不必手抄。先检查披露范围；不要把私有路径、失败日志或答案带给盲观察者。
@@ -86,7 +121,7 @@ git config core.hooksPath .githooks
 node ./acceptance/make-blind-pack.mjs <before-ref> <after-ref-or-dir> <out-dir>
 ```
 
-如需对照下载到本地的官方 AP 1.0.0 Schema 文件或单独验证某个安装副本，传 `--schema` 与 `--package`：
+如需对照下载到本地的官方 AP 1.0.0 Schema 文件或单独验证某个安装副本，传 `--schema` 与 `--package`（后者不得与 `--repo` 混用）：
 
 ```powershell
 $schema = Join-Path ([IO.Path]::GetTempPath()) ("ap-schema-" + [guid]::NewGuid() + ".json")
@@ -101,7 +136,11 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 [技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行。包内检查通过时，按技能名列出 `SKILL.md` 实际文件字节数，仅供观察，不影响退出码。检查器同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
 
-### 提交信息分档门禁（`.githooks/commit-msg`）
+### 提交分档
+
+严格档正文必须写清触发来源、变更与取舍理由、受影响入口和实跑命令、退出码、适用正反例与实质未测行为。无实质缺口不填“无”也可以，不得隐瞒盲区；有明确格式时遵守既有格式。独立校验用 `node ./acceptance/check-commit-msg.mjs <commit-msg-file>`。
+
+#### 提交信息分档门禁（`.githooks/commit-msg`）
 
 启用 `git config core.hooksPath .githooks` 后，本地每次 `git commit` 由钩子显式提取暂存区路径（含重命名前后两路径）传给纯无 Git 依赖的 [check-commit-msg.mjs](check-commit-msg.mjs)（`--paths-file` / `--path`）：仅当提交类型为 `docs`/`chore`/`style`（无 `!`）且所有路径均属非严格普通文档/元文件时进入宽松档（仅查清晰规范标题，正文可选）；其余（含代码、规格、`plugins/`、`AGENTS.md`、`acceptance/` 或无路径独立 CLI 调用）进入严格档，只机械检查规范标题、标题后空行与非空正文（Git 注释、剪刀线后的内容和已识别的 Git 尾注不计正文；`Merge`/标准 `Revert`/`fixup!`/`squash!`/`amend!` 放行，临时 `fixup!`/`squash!` 必须在合入主干前重写）。原四段式与自由正文均可通过，机械放行不代表语义充分；不再用段名、关键词或长度判断记忆合格，实质内容由独立复核判断。全套正反例黑盒自测收录在 `acceptance/scripts.test.mjs`。
 

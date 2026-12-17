@@ -1,4 +1,4 @@
-# Two-Session Blind Observer Protocol (Use Only on High-Risk Escalation)
+# Blind review (§§1–3), read-only review (§4) and verification rules (§5)
 
 Routine changes use single-session `run + break-on-purpose + non-blind label`. **Escalate to this two-role protocol only on a high-risk change, serious spec-drift dispute, or suspected confirmation bias (where one session controls both implementation and assertions).**
 

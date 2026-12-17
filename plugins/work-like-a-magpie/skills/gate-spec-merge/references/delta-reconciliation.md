@@ -1,6 +1,6 @@
 # Bidirectional Spec-Delta Reconciliation Rules
 
-Use this reference across the spec-merge gate to classify every item objectively and enforce mode, round, and archive rules.
+Read the section for the current decision. Start below for a trial, §§0 and 2.5 for sealing, §§1–2 for reconciliation and repair. Use §3 for partial merges and §4 when splitting roles.
 
 ## From blueprint to commitment
 
