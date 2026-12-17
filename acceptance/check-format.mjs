@@ -498,7 +498,9 @@ function checkNormativeHygiene(file, body, bodyStart, report) {
 function checkSkillIdentity(file, body, manifest, report) {
   if (!['work-like-a-magpie', 'work-like-a-magpie-zh'].includes(manifest?.name)) return;
   const { name, version } = manifest;
-  const marks = body.split('\n').filter(line => /^work-like-a-magpie(?:-zh)? · /.test(line));
+  // Count conflicting versions even when a second line uses Markdown emphasis or different separators.
+  const marks = body.split('\n').filter(line =>
+    /^[\s*_`~]*work-like-a-magpie(?:-zh)?\b(?:\s*·|\W+v?\d+\.)/.test(line));
   // Published 0.1–0.9 bundles predate the declaration. Still check one if present.
   if (!marks.length && /^0\.[1-9]\.\d+$/.test(version)) return;
   if (typeof version !== 'string' || !version.trim()) return report('plugin.json', 'WLAM 缺少声明版本');
