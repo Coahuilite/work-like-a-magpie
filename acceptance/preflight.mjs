@@ -6,9 +6,12 @@ import { parseArgs } from 'node:util';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const usage = 'Usage: node ./acceptance/preflight.mjs --base <commit> [--tests]';
+// A partial clone can fetch missing objects even for a local diff.
+const offlineEnv = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' };
+const options = { cwd, env: offlineEnv, encoding: 'utf8', windowsHide: true };
 
 function git(...args) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
+  const result = spawnSync('git', args, options);
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(result.stderr.trim() || 'Git ' + args[0] + ' failed');
   return result.stdout;
@@ -45,7 +48,7 @@ function scope(files) {
 }
 
 function run(...args) {
-  const result = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', windowsHide: true });
+  const result = spawnSync(process.execPath, args, options);
   if (result.error) throw result.error;
   if (result.status !== 0) process.stderr.write(result.stdout + result.stderr);
   return { command: ['node', ...args].join(' '), exit: result.status, signal: result.signal };
