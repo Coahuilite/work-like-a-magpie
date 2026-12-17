@@ -7,7 +7,6 @@ import { parseArgs } from 'node:util';
 
 const SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 const EXPECTED_SKILL_COUNT = 6;
-const MAX_SKILL_BYTES = 3000;
 const CANONICAL_SKILLS = [
   'build-regression-gate',
   'curate-project-memory',
@@ -512,12 +511,13 @@ function checkSkillIdentity(file, body, manifest, report) {
 }
 
 function checkSkill(dir, report, manifest) {
-  let entry;
+  let entry, entryStat;
   const real = fs.realpathSync(dir);
   try {
     entry = exactChild(dir, 'SKILL.md');
     confined(real, entry);
-    if (!fs.statSync(entry).isFile()) throw new Error('入口必须是普通文件');
+    entryStat = fs.statSync(entry);
+    if (!entryStat.isFile()) throw new Error('入口必须是普通文件');
   } catch (error) { report(path.join(dir, 'SKILL.md'), error.message); return { slug: path.basename(dir), refRelPaths: [] }; }
   const references = [], referenced = new Set(), docs = new Map(), slugs = new Map();
   try {
@@ -561,8 +561,6 @@ function checkSkill(dir, report, manifest) {
       }
       if (!body.trim()) report(file, '操作正文不能为空');
       if (body.replace(/\n$/, '').split('\n').length > 500) report(file, '正文超过 500 行');
-      const skillBytes = Buffer.byteLength(text, 'utf8');
-      if (skillBytes > MAX_SKILL_BYTES) report(file, 'SKILL.md 超过 ' + MAX_SKILL_BYTES + ' 字节上限 (' + skillBytes + ' B)');
       checkNormativeHygiene(file, body, bodyStart, report);
       docs.set(file, { body, bodyStart });
     } catch (error) { report(file, error.message); }
@@ -591,6 +589,7 @@ function checkSkill(dir, report, manifest) {
   }
   return {
     slug: path.basename(dir),
+    bytes: entryStat.size,
     refRelPaths: references.map(f => toPosix(path.relative(dir, f))).sort(),
   };
 }
@@ -600,6 +599,7 @@ function checkPackage(input, schema) {
   const report = (file, detail) => errors.push(input + ': ' + file + ': ' + detail);
   let root, manifest = null;
   const skillMap = new Map();
+  const sizes = [];
   try { root = fs.realpathSync(input); }
   catch (error) { report(input, error.message); return { input, root: null, manifest, skillMap, errors }; }
   walk(root, root, report, () => {});
@@ -630,11 +630,13 @@ function checkPackage(input, schema) {
     for (const dir of directories) {
       const info = checkSkill(dir, report, manifest);
       skillMap.set(info.slug, info.refRelPaths);
+      sizes.push(info.slug + '=' + info.bytes + ' B');
     }
   } catch (error) { report('skills/', error.message); }
   if (!errors.length) {
     console.log(input + ': plugin.json OK');
     console.log(input + ': ' + EXPECTED_SKILL_COUNT + ' skills OK');
+    console.log('  SKILL.md: ' + sizes.join(', '));
   }
   return { input, root, manifest, skillMap, errors };
 }

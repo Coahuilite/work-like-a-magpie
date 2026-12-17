@@ -82,7 +82,7 @@
 **主验收是 Agent Plugins 静态测试**，零依赖、离线可跑：
 
 ```bash
-node ./acceptance/check-format.mjs                                   # 改 plugins/ 后必跑：双包清单、<=3000B 技能上限、中英对称、规范用语与角色分离
+node ./acceptance/check-format.mjs                                   # 改 plugins/ 后必跑：双包清单、入口字节数统计（不设字节上限）、中英对称、规范用语与角色分离
 node --test ./acceptance/scripts.test.mjs                            # 改 acceptance/*.mjs 后必跑：验收脚本黑盒自测
 git config core.hooksPath .githooks                                  # 启用本仓受管 commit-msg 分档门禁
 node ./acceptance/check-commit-msg.mjs <commit-msg-file>             # 单独校验提交信息（支持 --path / --paths-file；无路径时默认严格）

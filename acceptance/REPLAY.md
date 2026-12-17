@@ -85,7 +85,7 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 从 WLAM `0.10.0` 起，仓库检查与独立 `--package` 检查均按本包 `plugin.json` 核对每个入口的标题下首行，例如 `work-like-a-magpie-zh · 0.10.0`。漏标、错包、版本不符或重复声明均报错。历史 `0.1.x` 至 `0.9.x` 可无标，若有仍核对。脱离清单的无标孤本版本未知；声明不能证明内容未经改动。
 
-[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行、**每份 `SKILL.md` ≤3000 UTF-8 字节**；同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
+[技能规范](https://agentskills.io/specification)要求每个技能以大小写精确的 `SKILL.md` 为入口。`acceptance/check-format.mjs` 对中英双包逐项核查：YAML 前言仅含允许字段、`name`（小写 ASCII 连字符）与父目录完全一致、`description` 非空且 ≤1024 字符、正文非空且 ≤500 行。包内检查通过时，按技能名列出 `SKILL.md` 实际文件字节数，仅供观察，不影响退出码。检查器同时强制核查双包均存在且包根位于仓内、6 项标准 slug、EN/ZH `references/` 相对路径对称、`.agents/plugins/marketplace.json` 一致性、`SKILL.md` 顶部规范用语图例、红线与步骤内禁用软化词（历史参考叙述与技术名词“优先级”豁免）、盲观察回执角色分离守卫，以及全部相对链接、`#fragment` 标题锚点（含中英文 ATX 标题）、`references/` 一层深度、零孤儿参考、零跨技能或出包链接与零未定义内部验收代号泄露。
 
 ### 提交信息分档门禁（`.githooks/commit-msg`）
 
@@ -97,7 +97,7 @@ node ./acceptance/check-format.mjs --schema $schema --package ./plugins/work-lik
 
 ### Agent Plugins：验安装单元
 
-按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套自动化正反例（含双包防退化、3000 字节上限同夹具恢复、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复、`codex-skill.mjs` 精确错误过滤与超时、`check-commit-msg.mjs` 失败关闭分档与重命名升档及 `make-blind-pack.mjs` 剥离校验）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
+按 [AP 1.0.0 §4–7](https://agent-plugins.org/specification) 检查根 `plugin.json` 是否符合[官方封闭 Schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)（内置 `author` 对象约束与官方 Schema 完全对齐，不因模式翻转）、包内路径解析后是否仍在根内；只从 `skills/` 的直接子目录发现六个 `SKILL.md`，且不声明 `mcp.json`；`--repo` 与 `--package` 不可混用。全套自动化正反例（含双包防退化、同一入口缩短前后的字节统计、slug/参考/marketplace 漂移、缺图例、红线/步骤软化词、盲观察角色混排、同夹具金丝雀恢复、`codex-skill.mjs` 精确错误过滤与超时、`check-commit-msg.mjs` 失败关闭分档与重命名升档及 `make-blind-pack.mjs` 剥离校验）均已覆盖于 `node --test ./acceptance/scripts.test.mjs`。
 
 ## 在两种规格下跑同一个补丁
 

@@ -601,18 +601,17 @@ test('commit-msg rejects invalid or vague subjects, missing blank line, and empt
   good(cli('check-commit-msg.mjs', ['--stdin'], subject + '\n\nKeep empty fields.\n\nSigned-off-by: Synthetic User <test@example.invalid>\n'));
 });
 
-test('format rejects SKILL.md over 3000 UTF-8 bytes and recovers once trimmed', t => {
+test('format reports SKILL.md bytes before and after trimming without enforcing a byte cap', t => {
   const fixture = formatFixture(t);
   const original = read(fixture.entry);
   const bloated = original + '\n' + '中文说明'.repeat(250) + '\n';
   assert.ok(Buffer.byteLength(bloated, 'utf8') > 3000);
   write(fixture.entry, bloated);
-  bad(check(fixture), /SKILL\.md 超过 3000 字节上限/);
-  // Same-fixture canary recovery: trim back <= 3000 UTF-8 bytes and re-run.
+  assert.ok(good(check(fixture)).includes(names[0] + '=' + Buffer.byteLength(bloated, 'utf8') + ' B'));
   const trimmed = original + '\n' + '中文说明'.repeat(100) + '\n';
   assert.ok(Buffer.byteLength(trimmed, 'utf8') <= 3000);
   write(fixture.entry, trimmed);
-  good(check(fixture));
+  assert.ok(good(check(fixture)).includes(names[0] + '=' + Buffer.byteLength(trimmed, 'utf8') + ' B'));
 });
 
 test('commit-msg tiered validation: relaxed plain docs/meta vs fail-closed strict escalation and bad flags', t => {
