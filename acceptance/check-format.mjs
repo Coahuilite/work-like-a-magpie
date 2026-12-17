@@ -494,7 +494,22 @@ function checkNormativeHygiene(file, body, bodyStart, report) {
   }
 }
 
-function checkSkill(dir, report) {
+// A detached skill must identify itself without its manifest or host metadata.
+function checkSkillIdentity(file, body, manifest, report) {
+  if (!['work-like-a-magpie', 'work-like-a-magpie-zh'].includes(manifest?.name)) return;
+  const { name, version } = manifest;
+  const marks = body.split('\n').filter(line => /^work-like-a-magpie(?:-zh)? · /.test(line));
+  // Published 0.1–0.9 bundles predate the declaration. Still check one if present.
+  if (!marks.length && /^0\.[1-9]\.\d+$/.test(version)) return;
+  if (typeof version !== 'string' || !version.trim()) return report('plugin.json', 'WLAM 缺少声明版本');
+  const expected = name + ' · ' + version;
+  const identity = /^# [^\n]+\n\n([^\n]+)/.exec(body.trimStart())?.[1];
+  if (identity !== expected || marks.length !== 1) {
+    report(file, '标题下须有唯一的插件与版本声明：' + expected);
+  }
+}
+
+function checkSkill(dir, report, manifest) {
   let entry;
   const real = fs.realpathSync(dir);
   try {
@@ -522,6 +537,7 @@ function checkSkill(dir, report) {
       }
       if (file !== entry) { docs.set(file, { body: text, bodyStart: 1 }); continue; }
       const { data, body, bodyStart } = parseFrontmatter(text);
+      checkSkillIdentity(file, body, manifest, report);
       if (typeof data.name !== 'string' || data.name.length > 64 ||
           !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.name)) {
         report(file, 'name 必填，须为 1–64 字符的小写字母/数字/连字符名称');
@@ -610,7 +626,7 @@ function checkPackage(input, schema) {
       report('skills/', '须正好包含 ' + EXPECTED_SKILL_COUNT + ' 个技能目录，实际 ' + directories.length);
     }
     for (const dir of directories) {
-      const info = checkSkill(dir, report);
+      const info = checkSkill(dir, report, manifest);
       skillMap.set(info.slug, info.refRelPaths);
     }
   } catch (error) { report('skills/', error.message); }
